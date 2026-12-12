@@ -1,0 +1,201 @@
+{
+ "results": [
+  {
+   "check_id": "custom.sentinel.python.sql-built-from-string",
+   "path": "app/db.py",
+   "start": {
+    "line": 7,
+    "col": 5,
+    "offset": 115
+   },
+   "end": {
+    "line": 7,
+    "col": 62,
+    "offset": 172
+   },
+   "extra": {
+    "message": "SQL query is built with string formatting and passed to execute(). If any part comes from user input this is SQL injection. Use parameterised queries.",
+    "metadata": {
+     "category": "security",
+     "confidence": "MEDIUM",
+     "cwe": [
+      "CWE-89: SQL Injection"
+     ],
+     "owasp": [
+      "A03:2021 - Injection"
+     ]
+    },
+    "severity": "ERROR",
+    "fingerprint": "requires login",
+    "lines": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "opt.semgrep-rules.python.lang.security.audit.formatted-sql-query",
+   "path": "app/db.py",
+   "start": {
+    "line": 7,
+    "col": 5,
+    "offset": 115
+   },
+   "end": {
+    "line": 7,
+    "col": 62,
+    "offset": 172
+   },
+   "extra": {
+    "message": "Detected possible formatted SQL query. Use parameterized queries instead.",
+    "metadata": {
+     "category": "security",
+     "confidence": "LOW",
+     "cwe": [
+      "CWE-89: Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')"
+     ],
+     "owasp": [
+      "A01:2017 - Injection",
+      "A03:2021 - Injection",
+      "A05:2025 - Injection"
+     ]
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "lines": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "opt.semgrep-rules.python.sqlalchemy.security.sqlalchemy-execute-raw-query",
+   "path": "app/db.py",
+   "start": {
+    "line": 7,
+    "col": 5,
+    "offset": 115
+   },
+   "end": {
+    "line": 7,
+    "col": 62,
+    "offset": 172
+   },
+   "extra": {
+    "message": "Avoiding SQL string concatenation: untrusted input concatenated with raw SQL query can result in SQL Injection. In order to execute raw query safely, prepared statement should be used. SQLAlchemy provides TextualSQL to easily used prepared statement with named parameters. For complex SQL composition, use SQL Expression Language or Schema Definition Language. In most cases, SQLAlchemy ORM will be a better option.",
+    "metadata": {
+     "category": "security",
+     "confidence": "LOW",
+     "cwe": [
+      "CWE-89: Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')"
+     ],
+     "owasp": [
+      "A01:2017 - Injection",
+      "A03:2021 - Injection",
+      "A05:2025 - Injection"
+     ]
+    },
+    "severity": "ERROR",
+    "fingerprint": "requires login",
+    "lines": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "opt.semgrep-rules.python.lang.security.audit.dangerous-subprocess-use-audit",
+   "path": "app/db.py",
+   "start": {
+    "line": 12,
+    "col": 5,
+    "offset": 232
+   },
+   "end": {
+    "line": 12,
+    "col": 37,
+    "offset": 264
+   },
+   "extra": {
+    "message": "Detected subprocess function 'call' without a static string. If this data can be controlled by a malicious actor, it may be an instance of command injection. Audit the use of this call to ensure it is not controllable by an external resource. You may consider using 'shlex.escape()'.",
+    "metadata": {
+     "category": "security",
+     "confidence": "LOW",
+     "cwe": [
+      "CWE-78: Improper Neutralization of Special Elements used in an OS Command ('OS Command Injection')"
+     ],
+     "owasp": [
+      "A01:2017 - Injection",
+      "A03:2021 - Injection",
+      "A05:2025 - Injection"
+     ]
+    },
+    "severity": "ERROR",
+    "fingerprint": "requires login",
+    "lines": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "opt.semgrep-rules.python.lang.correctness.unchecked-subprocess-call",
+   "path": "app/db.py",
+   "start": {
+    "line": 12,
+    "col": 16,
+    "offset": 243
+   },
+   "end": {
+    "line": 12,
+    "col": 20,
+    "offset": 247
+   },
+   "extra": {
+    "message": "This is not checking the return value of this subprocess call; if it fails no exception will be raised. Consider subprocess.check_call() instead",
+    "fix": "check_call",
+    "metadata": {
+     "category": "correctness"
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "lines": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "opt.semgrep-rules.python.lang.security.audit.subprocess-shell-true",
+   "path": "app/db.py",
+   "start": {
+    "line": 12,
+    "col": 32,
+    "offset": 259
+   },
+   "end": {
+    "line": 12,
+    "col": 36,
+    "offset": 263
+   },
+   "extra": {
+    "message": "Found 'subprocess' function 'call' with 'shell=True'. This is dangerous because this call will spawn the command using a shell process. Doing so propagates current shell settings and variables, which makes it much easier for a malicious actor to execute commands. Use 'shell=False' instead.",
+    "fix": "False",
+    "metadata": {
+     "category": "security",
+     "confidence": "MEDIUM",
+     "cwe": [
+      "CWE-78: Improper Neutralization of Special Elements used in an OS Command ('OS Command Injection')"
+     ],
+     "owasp": [
+      "A01:2017 - Injection",
+      "A03:2021 - Injection",
+      "A05:2025 - Injection"
+     ]
+    },
+    "severity": "ERROR",
+    "fingerprint": "requires login",
+    "lines": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  }
+ ],
+ "errors": [],
+ "version": "1.189.0"
+}

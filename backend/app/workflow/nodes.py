@@ -2,35 +2,87 @@
 
 from __future__ import annotations
 
+import time
+from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import UTC, datetime
+from functools import lru_cache
+from pathlib import Path, PurePosixPath
+from typing import Any
 
 from sqlalchemy import update
 
+from app.analysis.blast_radius import compute_blast_radius
+from app.analysis.dependencies import (
+    SUPPORTED_NAMES,
+    diff_dependencies,
+    is_supported_dependency_file,
+    is_unsupported_dependency_file,
+)
+from app.analysis.heuristics import run_heuristics
+from app.analysis.sensitive_paths import load_categories
+from app.analysis.supply_chain import (
+    dedupe_signals,
+    guarddog_signals,
+    load_signal_rules,
+    metadata_signals,
+    package_risk,
+)
 from app.core.config import Settings
+from app.core.http import SafeHttpClient
 from app.ingestion.errors import IngestionError
-from app.ingestion.fixture import load_scenario, materialize_fixture
+from app.ingestion.fixture import load_scenario, load_scenario_dir, materialize_fixture
 from app.ingestion.github import GitHubClient
-from app.ingestion.workspace import create_workspace, fetch_github_pr, finalize_workspace
+from app.ingestion.sources import load_files, load_sources
+from app.ingestion.workspace import (
+    UnsafePathError,
+    create_workspace,
+    fetch_github_pr,
+    finalize_workspace,
+    safe_join,
+)
 from app.models import Analysis
 from app.persistence.db import Database
 from app.persistence.results import save_results
+from app.risk_engine.correlate import (
+    attach_reach,
+    importers_for,
+    repo_findings,
+    risk_groups,
+    supply_chain_findings,
+)
 from app.risk_engine.explain import build_summary
 from app.risk_engine.normalize import normalize
 from app.risk_engine.policy import Policy
-from app.risk_engine.score import CAP_SECRETS, ScoringInput, assess
-from app.scanners import gitleaks
+from app.risk_engine.score import (
+    CAP_BLAST_RADIUS,
+    CAP_CICD,
+    CAP_DEPENDENCY_VULNS,
+    CAP_REACHABILITY,
+    CAP_SAST,
+    CAP_SECRETS,
+    CAP_SUPPLY_CHAIN,
+    ScoringInput,
+    assess,
+)
+from app.rules import RULES_DIR
+from app.scanners import gitleaks, guarddog, osv, semgrep
+from app.scanners.registry import fetch_metadata, load_fixture_registry
 from app.scanners.versions import get_scanner_versions
+from app.schemas.deps import DependencyChange, PackageMetadata, PackageSignal
 from app.schemas.enums import AIMode, AIStatus, ScannerName, ScannerStatus, SourceType, StepStatus
-from app.schemas.findings import ScannerRun
-from app.schemas.pr import DiffSummary, PRMetadata
+from app.schemas.findings import Finding, ScannerRun
+from app.schemas.health import ScannerCheck
+from app.schemas.pr import PRMetadata
+from app.schemas.repo import BlastRadius, SensitiveCategory
 from app.workflow.state import AnalysisState
 from app.workflow.tracking import NodeResult
 
 NOT_IMPLEMENTED = "Not implemented yet"
-_SEMGREP_LANGUAGES = frozenset(
-    {"python", "javascript", "typescript", "go", "java", "kotlin", "ruby", "php", "yaml",
-     "json", "dockerfile", "terraform", "csharp", "rust", "shell"}
-)  # fmt: skip
+_MAX_DEP_FILE_BYTES = 10 * 1024 * 1024
+_MAX_TEXT_BYTES = 1024 * 1024
+_MAX_TEXT_FILES = 300
+_MAX_METADATA_PACKAGES = 15
 
 
 @dataclass
@@ -39,28 +91,80 @@ class WorkflowDeps:
     db: Database
     github: GitHubClient
     policy: Policy
+    registry_http: SafeHttpClient
 
 
-def _applicable(scanner: ScannerName, diff: DiffSummary | None) -> bool:
-    if diff is None:
-        return True
-    live = [f for f in diff.files if f.status != "removed"]
-    if scanner == ScannerName.SEMGREP:
-        return any(f.language in _SEMGREP_LANGUAGES for f in live)
-    if scanner == ScannerName.OSV_SCANNER:
-        return any(f.is_lockfile for f in diff.files)
-    if scanner in (ScannerName.GUARDDOG, ScannerName.REGISTRY_METADATA):
-        return any(f.is_manifest or f.is_lockfile for f in diff.files)
-    return True
+def _version(versions: Mapping[Any, ScannerCheck], name: str) -> str | None:
+    check = versions.get(name)
+    return check.version if check else None
 
 
-def _not_implemented_run(scanner: ScannerName, state: AnalysisState, task: str) -> NodeResult:
-    applicable = _applicable(scanner, state.get("diff"))
-    reason = f"{NOT_IMPLEMENTED} (planned in {task})" if applicable else "Not applicable to this PR"
-    run = ScannerRun(
-        scanner=scanner, status=ScannerStatus.SKIPPED, applicable=applicable, reason=reason
+@lru_cache
+def sensitive_categories() -> list[SensitiveCategory]:
+    return load_categories((RULES_DIR / "sensitive_paths.yaml").read_text(encoding="utf-8"))
+
+
+def _read_text(root: Path, rel: str, max_bytes: int) -> str | None:
+    try:
+        path = safe_join(root, rel)
+        if not path.is_file() or path.is_symlink() or path.stat().st_size > max_bytes:
+            return None
+        return path.read_text(encoding="utf-8", errors="replace")
+    except (OSError, UnsafePathError):
+        return None
+
+
+def _scanner_result(run: ScannerRun, findings: list[Finding], capability: str) -> NodeResult:
+    ok = run.status == ScannerStatus.SUCCEEDED
+    not_applicable = run.status == ScannerStatus.SKIPPED and not run.applicable
+    step = (
+        StepStatus.SUCCEEDED if ok else StepStatus.SKIPPED if not_applicable else StepStatus.FAILED
     )
-    return NodeResult(update={"scanner_runs": [run]}, status=StepStatus.SKIPPED, message=reason)
+    message = f"{len(findings)} finding(s)" if ok else run.reason
+    if ok and run.reason:
+        message = f"{message}; {run.reason}"
+    return NodeResult(
+        update={
+            "scanner_runs": [run],
+            "raw_findings": findings,
+            "capabilities": [capability] if ok or not_applicable else [],
+        },
+        status=step,
+        message=message,
+    )
+
+
+def _packages_to_inspect(state: AnalysisState, limit: int) -> list[DependencyChange]:
+    changes = [c for c in state.get("dependency_changes", []) if c.change_type != "removed"]
+    changes.sort(key=lambda c: (not c.is_direct, c.is_dev, c.name))
+    return changes[:limit]
+
+
+def enrich_dependencies(
+    changes: list[DependencyChange],
+    metadata: dict[str, PackageMetadata],
+    gd_signals: dict[str, list[PackageSignal]],
+    br: BlastRadius | None,
+    now: datetime,
+) -> list[DependencyChange]:
+    rules = load_signal_rules()
+    out = []
+    for c in changes:
+        meta = metadata.get(c.key)
+        signals = dedupe_signals(
+            [*(metadata_signals(meta, now, rules) if meta else []), *gd_signals.get(c.key, [])]
+        )
+        out.append(
+            c.model_copy(
+                update={
+                    "metadata": meta,
+                    "signals": signals,
+                    "importers": importers_for(br, c) if br else [],
+                    "package_risk": round(package_risk(signals), 4),
+                }
+            )
+        )
+    return out
 
 
 class Nodes:
@@ -88,11 +192,21 @@ class Nodes:
         if request.source_type == SourceType.FIXTURE:
             scenario = load_scenario(settings.fixtures_root, request.scenario_key or "")
             pr = PRMetadata(
-                owner="fixtures", repo=scenario.key, number=1, url=f"fixture://{scenario.key}",
-                title=scenario.pr.title, body=scenario.pr.body, author=scenario.pr.author,
-                state="open", base_ref=scenario.pr.base_ref, head_ref=scenario.pr.head_ref,
-                base_sha="", head_sha="", labels=scenario.pr.labels, source="fixture",
-            )  # fmt: skip
+                owner="fixtures",
+                repo=scenario.key,
+                number=1,
+                url=f"fixture://{scenario.key}",
+                title=scenario.pr.title,
+                body=scenario.pr.body,
+                author=scenario.pr.author,
+                state="open",
+                base_ref=scenario.pr.base_ref,
+                head_ref=scenario.pr.head_ref,
+                base_sha="",
+                head_sha="",
+                labels=scenario.pr.labels,
+                source="fixture",
+            )
             await self._save_pr(state, pr)
             return NodeResult(
                 update={"pr": pr, "simulated": scenario.simulated},
@@ -138,7 +252,7 @@ class Nodes:
 
     async def run_gitleaks(self, state: AnalysisState) -> NodeResult:
         versions = await get_scanner_versions()
-        run, findings = await gitleaks.scan(state["workspace"], versions["gitleaks"].version)
+        run, findings = await gitleaks.scan(state["workspace"], _version(versions, "gitleaks"))
         succeeded = run.status == ScannerStatus.SUCCEEDED
         return NodeResult(
             update={
@@ -150,48 +264,277 @@ class Nodes:
             message=f"{len(findings)} finding(s)" if succeeded else run.reason,
         )
 
+    # --- Scanners --------------------------------------------------------------------------
     async def run_semgrep(self, state: AnalysisState) -> NodeResult:
-        return _not_implemented_run(ScannerName.SEMGREP, state, "T5")
+        versions = await get_scanner_versions()
+        run, findings = await semgrep.scan(
+            state["workspace"],
+            state["diff"],
+            self.deps.settings.semgrep_rules_dir,
+            _version(versions, "semgrep"),
+        )
+        return _scanner_result(run, findings, CAP_SAST)
 
     async def run_osv(self, state: AnalysisState) -> NodeResult:
-        return _not_implemented_run(ScannerName.OSV_SCANNER, state, "T5")
+        versions = await get_scanner_versions()
+        run, findings = await osv.scan(
+            state["workspace"], state["diff"], _version(versions, "osv_scanner")
+        )
+        return _scanner_result(run, findings, CAP_DEPENDENCY_VULNS)
 
-    async def run_guarddog(self, state: AnalysisState) -> NodeResult:
-        return _not_implemented_run(ScannerName.GUARDDOG, state, "T5")
+    # --- Dependency intelligence -------------------------------------------------------------
+    async def analyze_dependency_changes(self, state: AnalysisState) -> NodeResult:
+        diff, ws = state["diff"], state["workspace"]
+        dep_files = [f for f in diff.files if is_supported_dependency_file(f.path)]
+        notes = [
+            f"{f.path}: dependency diff for this file type is not supported yet"
+            for f in diff.files
+            if is_unsupported_dependency_file(f.path)
+        ]
+        if not dep_files:
+            return NodeResult(
+                update={"dependency_changes": [], "not_analysed": notes},
+                status=StepStatus.SKIPPED,
+                message="No supported dependency manifests or lockfiles changed",
+            )
+        changed = {f.path: f for f in dep_files}
+        candidates = set(changed)
+        for directory in {str(PurePosixPath(f.path).parent) for f in dep_files}:
+            for name in SUPPORTED_NAMES:
+                candidates.add(name if directory == "." else f"{directory}/{name}")
+        head_files: dict[str, str] = {}
+        base_files: dict[str, str] = {}
+        for path in sorted(candidates):
+            head_text = _read_text(ws.repo_dir, path, _MAX_DEP_FILE_BYTES)
+            info = changed.get(path)
+            if info is None:  # unchanged sibling: identical at base and head
+                if head_text is not None:
+                    head_files[path] = base_files[path] = head_text
+                continue
+            if head_text is not None and info.status != "removed":
+                head_files[path] = head_text
+            if info.status != "added":
+                base_text = _read_text(ws.base_dir, info.previous_path or path, _MAX_DEP_FILE_BYTES)
+                if base_text is not None:
+                    base_files[path] = base_text
+        changes, parse_notes = diff_dependencies(base_files, head_files)
+        summary = ", ".join(f"{c.name} ({c.change_type})" for c in changes[:5])
+        return NodeResult(
+            update={"dependency_changes": changes, "not_analysed": [*notes, *parse_notes]},
+            message=f"{len(changes)} dependency change(s)" + (f": {summary}" if summary else ""),
+        )
 
     async def fetch_package_metadata(self, state: AnalysisState) -> NodeResult:
-        return _not_implemented_run(ScannerName.REGISTRY_METADATA, state, "T5")
-
-    async def analyze_dependency_changes(self, state: AnalysisState) -> NodeResult:
-        diff = state.get("diff")
-        changed = diff is not None and any(f.is_manifest or f.is_lockfile for f in diff.files)
-        if not changed:
-            return NodeResult(status=StepStatus.SKIPPED, message="No dependency manifests changed")
-        return NodeResult(
-            update={"not_analysed": ["Dependency change analysis: not implemented yet (T5)"]},
-            status=StepStatus.SKIPPED,
-            message=f"{NOT_IMPLEMENTED} (planned in T5)",
+        changes = _packages_to_inspect(state, _MAX_METADATA_PACKAGES)
+        if not changes:
+            run = ScannerRun(
+                scanner=ScannerName.REGISTRY_METADATA,
+                status=ScannerStatus.SKIPPED,
+                applicable=False,
+                reason="No added or changed packages",
+            )
+            return NodeResult(
+                update={"scanner_runs": [run], "capabilities": [CAP_SUPPLY_CHAIN]},
+                status=StepStatus.SKIPPED,
+                message=run.reason,
+            )
+        started, t0 = datetime.now(UTC), time.monotonic()
+        metadata: dict[str, PackageMetadata] = {}
+        scenario_dir = self._scenario_dir(state)
+        if scenario_dir is not None:  # fixtures never touch a real registry
+            fixture = load_fixture_registry(scenario_dir, started)
+            for c in changes:
+                metadata[c.key] = fixture.get(c.key) or PackageMetadata(
+                    source="fixture", status="not_found", error="not in fixture registry.json"
+                )
+        else:
+            for c in changes:
+                metadata[c.key] = await fetch_metadata(self.deps.registry_http, c)
+        failed = [k for k, m in metadata.items() if m.status == "failed"]
+        ok = [k for k, m in metadata.items() if m.status == "ok"]
+        status = ScannerStatus.SUCCEEDED if ok or not failed else ScannerStatus.FAILED
+        reason = f"metadata unavailable for {', '.join(failed)}" if failed else None
+        run = ScannerRun(
+            scanner=ScannerName.REGISTRY_METADATA,
+            status=status,
+            started_at=started,
+            duration_ms=int((time.monotonic() - t0) * 1000),
+            targets_count=len(changes),
+            findings_count=0,
+            reason=reason,
+            tool_version="fixture registry.json (simulated)"
+            if scenario_dir
+            else "npm/PyPI JSON API",
         )
-
-    async def build_import_graph(self, state: AnalysisState) -> NodeResult:
-        return NodeResult(status=StepStatus.SKIPPED, message=f"{NOT_IMPLEMENTED} (planned in T6)")
-
-    async def calculate_blast_radius(self, state: AnalysisState) -> NodeResult:
         return NodeResult(
             update={
-                "not_analysed": [
-                    "Repository blast radius and test mapping: not implemented yet (T6)"
-                ]
+                "scanner_runs": [run],
+                "package_metadata": metadata,
+                "capabilities": [CAP_SUPPLY_CHAIN] if status == ScannerStatus.SUCCEEDED else [],
             },
-            status=StepStatus.SKIPPED,
-            message=f"{NOT_IMPLEMENTED} (planned in T6)",
+            status=StepStatus.SUCCEEDED if status == ScannerStatus.SUCCEEDED else StepStatus.FAILED,
+            message=f"{len(ok)} of {len(changes)} package(s) resolved"
+            + (f"; {reason}" if reason else ""),
         )
 
-    async def correlate_findings(self, state: AnalysisState) -> NodeResult:
-        findings = normalize(state.get("raw_findings", []))
+    async def run_guarddog(self, state: AnalysisState) -> NodeResult:
+        changes = _packages_to_inspect(state, guarddog.MAX_PACKAGES)
+        versions = await get_scanner_versions()
+        version = _version(versions, "guarddog")
+        if not changes:
+            run = ScannerRun(
+                scanner=ScannerName.GUARDDOG,
+                status=ScannerStatus.SKIPPED,
+                applicable=False,
+                tool_version=version,
+                reason="No added or changed packages",
+            )
+            return NodeResult(
+                update={"scanner_runs": [run]}, status=StepStatus.SKIPPED, message=run.reason
+            )
+        started, t0 = datetime.now(UTC), time.monotonic()
+        scenario_dir = self._scenario_dir(state)
+        rules = load_signal_rules()
+        signals: dict[str, list[PackageSignal]] = {}
+        failures: list[str] = []
+        skipped: list[str] = []
+        for c in changes:
+            local = None
+            if scenario_dir is not None:
+                candidate = scenario_dir / "packages" / c.name.replace("/", "__")
+                if not candidate.is_dir():
+                    skipped.append(c.name)  # fixtures never download real packages
+                    continue
+                local = candidate
+            try:
+                results = await guarddog.scan_package(c, state["workspace"].out_dir, local)
+            except guarddog.GuardDogError as exc:
+                failures.append(f"{c.name}: {exc}")
+                continue
+            signals[c.key] = guarddog_signals(results, rules, simulated=scenario_dir is not None)
+        scanned = len(changes) - len(failures) - len(skipped)
+        status = ScannerStatus.SUCCEEDED if scanned or not failures else ScannerStatus.FAILED
+        reason_parts = []
+        if failures:
+            reason_parts.append("could not scan " + "; ".join(failures)[:400])
+        if skipped:
+            reason_parts.append(f"no local package source for {', '.join(skipped)} (fixture)")
+        count = sum(len(v) for v in signals.values())
+        run = ScannerRun(
+            scanner=ScannerName.GUARDDOG,
+            status=status,
+            tool_version=version,
+            started_at=started,
+            duration_ms=int((time.monotonic() - t0) * 1000),
+            targets_count=len(changes),
+            findings_count=count,
+            reason="; ".join(reason_parts) or None,
+        )
+        gaps = (
+            [f"GuardDog: {failure}" for failure in failures]
+            if status == ScannerStatus.SUCCEEDED
+            else []
+        )
         return NodeResult(
-            update={"findings": findings},
-            message=f"{len(findings)} finding(s) after de-duplication (correlation rules: T7)",
+            update={
+                "scanner_runs": [run],
+                "guarddog_signals": signals,
+                "not_analysed": gaps,
+                "capabilities": [CAP_SUPPLY_CHAIN] if status == ScannerStatus.SUCCEEDED else [],
+            },
+            status=StepStatus.SUCCEEDED if status == ScannerStatus.SUCCEEDED else StepStatus.FAILED,
+            message=f"{scanned} package(s) scanned, {count} signal(s)"
+            + (f"; {run.reason}" if run.reason else ""),
+        )
+
+    # --- Repository intelligence -------------------------------------------------------------
+    async def build_import_graph(self, state: AnalysisState) -> NodeResult:
+        settings, ws, diff = self.deps.settings, state["workspace"], state["diff"]
+        head, truncated = load_sources(ws.repo_dir, settings.max_graph_files)
+        base_paths = [f.previous_path or f.path for f in diff.files if f.status != "added"]
+        base = load_files(ws.base_dir, base_paths)
+        limitations = (
+            [f"The import graph was truncated at {settings.max_graph_files} files."]
+            if truncated
+            else []
+        )
+        return NodeResult(
+            update={"head_sources": head, "base_sources": base, "limitations": limitations},
+            message=f"{len(head)} source file(s) loaded" + (" (truncated)" if truncated else ""),
+        )
+
+    async def calculate_blast_radius(self, state: AnalysisState) -> NodeResult:
+        diff = state["diff"]
+        br = compute_blast_radius(
+            state.get("head_sources", []),
+            state.get("base_sources", []),
+            diff.files,
+            sensitive_categories(),
+            max_depth=self.deps.policy.blast_radius.max_depth,
+            max_files=self.deps.settings.max_graph_files,
+        )
+        by_path = {sf.path: sf.categories for sf in br.sensitive_files}
+        diff = diff.model_copy(
+            update={
+                "files": [
+                    f.model_copy(update={"sensitive_categories": by_path.get(f.path, [])})
+                    for f in diff.files
+                ]
+            }
+        )
+        notes = []
+        if br.graph_stats.parse_failures:
+            notes.append(
+                f"{br.graph_stats.parse_failures} source file(s) could not be parsed for imports."
+            )
+        return NodeResult(
+            update={
+                "blast_radius": br,
+                "diff": diff,
+                "limitations": notes,
+                "capabilities": [CAP_BLAST_RADIUS, CAP_REACHABILITY],
+            },
+            message=(
+                f"{len(br.dependents)} dependent(s), {len(br.stale_dependents)} stale, "
+                f"{len(br.untested_changes)} untested change(s)"
+            ),
+        )
+
+    # --- Correlation and scoring -------------------------------------------------------------
+    async def correlate_findings(self, state: AnalysisState) -> NodeResult:
+        diff, ws = state["diff"], state["workspace"]
+        br = state.get("blast_radius")
+        categories = sensitive_categories()
+        head_texts = {
+            f.path: text
+            for f in diff.files[:_MAX_TEXT_FILES]
+            if f.status != "removed"
+            and not f.is_binary
+            and (text := _read_text(ws.repo_dir, f.path, _MAX_TEXT_BYTES)) is not None
+        }
+        changes = enrich_dependencies(
+            state.get("dependency_changes", []),
+            state.get("package_metadata", {}),
+            state.get("guarddog_signals", {}),
+            br,
+            datetime.now(UTC),
+        )
+        raw = [
+            *state.get("raw_findings", []),
+            *run_heuristics(diff, head_texts),
+            *supply_chain_findings(changes),
+            *(repo_findings(br, categories) if br else []),
+        ]
+        findings = normalize(attach_reach(raw, br, changes, categories))
+        groups = risk_groups(findings, br)
+        return NodeResult(
+            update={
+                "findings": findings,
+                "risk_groups": groups,
+                "dependency_changes": changes,
+                "capabilities": [CAP_CICD],
+            },
+            message=f"{len(findings)} finding(s) in {len(groups)} risk group(s)",
         )
 
     async def calculate_risk_score(self, state: AnalysisState) -> NodeResult:
@@ -201,6 +544,7 @@ class Nodes:
                 scanner_runs=state.get("scanner_runs", []),
                 capabilities=set(state.get("capabilities", [])),
                 not_analysed=state.get("not_analysed", []),
+                blast_radius=state.get("blast_radius"),
             ),
             self.deps.policy,
         )
@@ -215,6 +559,12 @@ class Nodes:
             },
             message=f"{assessment.final_verdict.value} (score {assessment.display_score})",
         )
+
+    def _scenario_dir(self, state: AnalysisState) -> Path | None:
+        request = state["request"]
+        if request.source_type != SourceType.FIXTURE or not request.scenario_key:
+            return None
+        return load_scenario_dir(self.deps.settings.fixtures_root, request.scenario_key)
 
     # --- AI (T8) ---------------------------------------------------------------------------
     def decide_ai(self, state: AnalysisState) -> tuple[AIStatus, str | None]:

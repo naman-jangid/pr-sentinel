@@ -1,0 +1,82 @@
+# Server-side sensitive path rules (never taken from the analysed repository).
+# Globs are matched case-insensitively against repo-relative POSIX paths; "**" spans directories.
+categories:
+  authentication:
+    weight: 0.6
+    paths:
+      - "**/auth/**"
+      - "**/auth.*"
+      - "**/authn/**"
+      - "**/login*"
+      - "**/login/**"
+      - "**/session*"
+      - "**/*jwt*"
+      - "**/oauth*"
+      - "**/password*"
+  authorization:
+    weight: 0.55
+    paths:
+      - "**/authz/**"
+      - "**/permission*"
+      - "**/permissions/**"
+      - "**/rbac*"
+      - "**/acl*"
+      - "**/policies/**"
+  payments:
+    weight: 0.6
+    paths:
+      - "**/payment*"
+      - "**/payment*/**"
+      - "**/billing/**"
+      - "**/billing.*"
+      - "**/checkout/**"
+      - "**/invoice*"
+      - "**/invoice*/**"
+      - "**/stripe*"
+  migrations:
+    weight: 0.5
+    paths:
+      - "**/migrations/**"
+      - "**/alembic/versions/**"
+      - "**/*.sql"
+  api_contracts:
+    weight: 0.4
+    paths:
+      - "**/openapi*.yaml"
+      - "**/openapi*.yml"
+      - "**/openapi*.json"
+      - "**/swagger*.json"
+      - "**/swagger*.yaml"
+      - "**/*.proto"
+      - "**/*.graphql"
+  ci_cd:
+    weight: 0.5
+    dimension: cicd_config
+    paths:
+      - ".github/workflows/**"
+      - ".github/actions/**"
+      - ".gitlab-ci.yml"
+      - ".circleci/**"
+      - ".travis.yml"
+      - "azure-pipelines.yml"
+      - "Jenkinsfile"
+  infrastructure:
+    weight: 0.4
+    dimension: cicd_config
+    paths:
+      - "**/Dockerfile*"
+      - "**/docker-compose*.yml"
+      - "**/docker-compose*.yaml"
+      - "**/*.tf"
+      - "**/terraform/**"
+      - "**/k8s/**"
+      - "**/kubernetes/**"
+      - "**/helm/**"
+  environment_config:
+    weight: 0.4
+    dimension: cicd_config
+    paths:
+      - "**/.env"
+      - "**/.env.*"
+      - "**/*.env"
+      - "**/secrets/**"

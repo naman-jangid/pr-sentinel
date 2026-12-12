@@ -18,8 +18,14 @@ from app.schemas.pr import DiffSummary, PRMetadata, Workspace
 HEAD_REF = "refs/prs/head"
 BASE_REF = "refs/prs/base"
 MAX_BASE_FILE_BYTES = 1024 * 1024
-_DIFF_FLAGS = ("--no-color", "--no-ext-diff", "--no-textconv", "-M", "--src-prefix=a/",
-               "--dst-prefix=b/")  # fmt: skip
+_DIFF_FLAGS = (
+    "--no-color",
+    "--no-ext-diff",
+    "--no-textconv",
+    "-M",
+    "--src-prefix=a/",
+    "--dst-prefix=b/",
+)
 
 
 @dataclass(frozen=True)
@@ -71,11 +77,16 @@ async def fetch_github_pr(dirs: WorkspaceDirs, pr: PRMetadata) -> str:
     await run_git(dirs.repo_dir, "remote", "add", "origin", url)
     await run_git(
         dirs.repo_dir,
-        "fetch", "-q", "--filter=blob:none", "--no-tags", "--no-recurse-submodules", "origin",
+        "fetch",
+        "-q",
+        "--filter=blob:none",
+        "--no-tags",
+        "--no-recurse-submodules",
+        "origin",
         f"+refs/pull/{pr.number}/head:{HEAD_REF}",
         f"+{pr.base_sha}:{BASE_REF}",
         timeout_s=180,
-    )  # fmt: skip
+    )
     result = await run_git(dirs.repo_dir, "rev-parse", HEAD_REF)
     return result.stdout.decode().strip()
 
@@ -94,11 +105,17 @@ async def finalize_workspace(
     name_status = parse_name_status_z(
         (
             await run_git(
-                dirs.repo_dir, "diff", *_DIFF_FLAGS, "--name-status", "-z", merge_base, head_sha,
-                timeout_s=180
+                dirs.repo_dir,
+                "diff",
+                *_DIFF_FLAGS,
+                "--name-status",
+                "-z",
+                merge_base,
+                head_sha,
+                timeout_s=180,
             )
         ).stdout
-    )  # fmt: skip
+    )
     if len(name_status) > settings.max_changed_files:
         raise IngestionError(
             "pr_too_large",
@@ -110,11 +127,15 @@ async def finalize_workspace(
                 dirs.repo_dir, "diff", *_DIFF_FLAGS, "--numstat", "-z", merge_base, head_sha
             )
         ).stdout
-    )  # fmt: skip
+    )
     patch = await run_git(
-        dirs.repo_dir, "diff", *_DIFF_FLAGS, merge_base, head_sha,
-        max_stdout=settings.max_diff_bytes
-    )  # fmt: skip
+        dirs.repo_dir,
+        "diff",
+        *_DIFF_FLAGS,
+        merge_base,
+        head_sha,
+        max_stdout=settings.max_diff_bytes,
+    )
     summary = build_diff_summary(
         name_status,
         numstat,
@@ -122,8 +143,7 @@ async def finalize_workspace(
         patch.stdout_truncated,
     )
 
-    await run_git(dirs.repo_dir, "checkout", "-q", "--detach", "--force", head_sha,
-                  timeout_s=180)  # fmt: skip
+    await run_git(dirs.repo_dir, "checkout", "-q", "--detach", "--force", head_sha, timeout_s=180)
     await _export_base_files(dirs, merge_base, summary)
 
     workspace = Workspace(
@@ -149,9 +169,12 @@ async def _export_base_files(dirs: WorkspaceDirs, merge_base: str, summary: Diff
             summary.limitations.append(f"Skipped unsafe path in diff: {base_path!r}")
             continue
         result = await run_git(
-            dirs.repo_dir, "show", f"{merge_base}:{base_path}",
-            max_stdout=MAX_BASE_FILE_BYTES, check=False
-        )  # fmt: skip
+            dirs.repo_dir,
+            "show",
+            f"{merge_base}:{base_path}",
+            max_stdout=MAX_BASE_FILE_BYTES,
+            check=False,
+        )
         if result.exit_code != 0 or result.stdout_truncated:
             summary.limitations.append(f"Base version of {base_path} not exported (size/type).")
             continue

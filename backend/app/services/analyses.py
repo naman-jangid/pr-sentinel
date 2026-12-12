@@ -203,6 +203,8 @@ def _finding_from_row(row: FindingRow) -> Finding:
         risk_group_ids=row.risk_group_ids,
         review_status=row.review_status,
         ai_validation=row.ai_validation,
+        signal_weight=row.signal_weight,
+        reach=row.reach,
     )
 
 

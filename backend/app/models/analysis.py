@@ -83,6 +83,8 @@ class Analysis(Base):
     deterministic_verdict: Mapped[str | None] = mapped_column(String(24))
     ai_adjusted_verdict: Mapped[str | None] = mapped_column(String(24))
     final_verdict: Mapped[str | None] = mapped_column(String(24))
+    human_override: Mapped[str | None] = mapped_column(String(24))
+    human_override_reason: Mapped[str | None] = mapped_column(Text)
 
     review_token_hash: Mapped[str | None] = mapped_column(String(64))
     requester_ip_hash: Mapped[str | None] = mapped_column(String(64))
@@ -121,6 +123,7 @@ class Analysis(Base):
         CheckConstraint(_in("deterministic_verdict", Verdict, nullable=True), name="det_verdict"),
         CheckConstraint(_in("ai_adjusted_verdict", Verdict, nullable=True), name="ai_verdict"),
         CheckConstraint(_in("final_verdict", Verdict, nullable=True), name="final_verdict"),
+        CheckConstraint(_in("human_override", Verdict, nullable=True), name="human_override"),
         Index("ix_analyses_requester_created", "requester_ip_hash", "created_at"),
         Index("ix_analyses_pr_head", "owner", "repo", "pr_number", "head_sha"),
         Index("ix_analyses_status", "status"),
@@ -178,6 +181,8 @@ class Finding(Base):
     risk_group_ids: Mapped[list[uuid.UUID]] = mapped_column(ARRAY(UUID(as_uuid=True)), default=list)
     review_status: Mapped[str] = mapped_column(String(24), default=ReviewStatus.UNREVIEWED.value)
     ai_validation: Mapped[str | None] = mapped_column(String(16))
+    signal_weight: Mapped[float | None] = mapped_column(Float)
+    reach: Mapped[float | None] = mapped_column(Float)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     analysis: Mapped[Analysis] = relationship(back_populates="findings")

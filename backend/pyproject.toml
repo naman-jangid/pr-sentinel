@@ -16,6 +16,7 @@ dependencies = [
     "httpx>=0.27",
     "langgraph>=1.0",
     "pyyaml>=6.0",
+    "networkx>=3.7",
 ]
 
 [dependency-groups]
@@ -25,6 +26,7 @@ dev = [
     "ruff>=0.8",
     "mypy>=1.13",
     "types-pyyaml>=6.0.12.20261206",
+    "types-networkx>=3.6.1.20261204",
 ]
 
 [build-system]
@@ -56,6 +58,8 @@ ignore = ["S101"]  # assert is fine in tests
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S", "ASYNC", "E501"]
 "migrations/**" = ["E501"]
+# Scanner adapters read their own small report files from the workspace after the subprocess exits.
+"app/scanners/**" = ["ASYNC240"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -65,5 +69,5 @@ warn_redundant_casts = true
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-module = ["app.schemas.*", "app.core.*", "app.scanners.*"]
+module = ["app.schemas.*", "app.core.*", "app.scanners.*", "app.analysis.*"]
 strict = true

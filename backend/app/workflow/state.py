@@ -4,15 +4,21 @@ from __future__ import annotations
 
 import operator
 import uuid
-from typing import Annotated, TypedDict
+from typing import Annotated, Any, TypedDict
 
 from pydantic import BaseModel
 
 from app.ingestion.workspace import WorkspaceDirs
-from app.schemas.assessment import ReportSummary, RiskAssessment
+from app.schemas.assessment import ReportSummary, RiskAssessment, RiskGroup
+from app.schemas.deps import DependencyChange, PackageMetadata, PackageSignal
 from app.schemas.enums import AIMode, AIStatus, SourceType
 from app.schemas.findings import Finding, NodeError, ScannerRun
 from app.schemas.pr import DiffSummary, PRMetadata, PRRef, Workspace
+from app.schemas.repo import BlastRadius, SourceFile
+
+
+def merge_dicts(left: dict[str, Any] | None, right: dict[str, Any] | None) -> dict[str, Any]:
+    return {**(left or {}), **(right or {})}
 
 
 class AnalysisRequest(BaseModel):
@@ -39,7 +45,18 @@ class AnalysisState(TypedDict, total=False):
     capabilities: Annotated[list[str], operator.add]
     not_analysed: Annotated[list[str], operator.add]
 
+    # Dependency intelligence (fan-out from analyze_dependency_changes).
+    dependency_changes: list[DependencyChange]
+    package_metadata: Annotated[dict[str, PackageMetadata], merge_dicts]
+    guarddog_signals: Annotated[dict[str, list[PackageSignal]], merge_dicts]
+
+    # Repository intelligence.
+    head_sources: list[SourceFile]
+    base_sources: list[SourceFile]
+    blast_radius: BlastRadius
+
     findings: list[Finding]
+    risk_groups: list[RiskGroup]
     assessment: RiskAssessment
     summary: ReportSummary
     ai_status: AIStatus

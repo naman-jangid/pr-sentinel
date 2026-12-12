@@ -1,0 +1,18 @@
+{
+  "key": "trojan-horse",
+  "title": "Suspicious new dependency",
+  "description": "A small helper PR adds a brand-new npm package with install-time network access, obfuscated code and environment access, and uses it in billing code.",
+  "demo": true,
+  "pr": {
+    "title": "Add currency formatting helper for invoices",
+    "body": "Uses quickfmt-currency to format invoice amounts consistently across locales.",
+    "author": "fixture-author",
+    "base_ref": "main",
+    "head_ref": "feature/invoice-currency-format"
+  },
+  "simulated": [
+    "quickfmt-currency is a synthetic, inert package that exists only in this fixture. It was never published and PR Sentinel never installs or runs it.",
+    "Its registry metadata (publish date, maintainers, install script) comes from the fixture's registry.json, not from npm.",
+    "GuardDog runs for real, on the fixture's local copy of the package source."
+  ]
+}

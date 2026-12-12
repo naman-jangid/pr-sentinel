@@ -19,6 +19,7 @@ from app.core.logging import configure_logging, get_logger
 from app.ingestion.github import GitHubClient
 from app.persistence.db import Database
 from app.risk_engine.policy import get_active_policy
+from app.scanners.registry import REGISTRY_MAX_BYTES
 from app.services.analysis_runner import AnalysisRunner
 
 log = get_logger(__name__)
@@ -35,8 +36,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.policy = get_active_policy()
         app.state.http = SafeHttpClient()
         token = settings.github_token.get_secret_value() if settings.github_token else None
+        app.state.registry_http = SafeHttpClient(timeout_s=20.0, max_bytes=REGISTRY_MAX_BYTES)
         app.state.runner = AnalysisRunner(
-            settings, app.state.db, GitHubClient(app.state.http, token), app.state.policy
+            settings,
+            app.state.db,
+            GitHubClient(app.state.http, token),
+            app.state.policy,
+            app.state.registry_http,
         )
         try:
             await app.state.runner.recover_interrupted()
@@ -53,6 +59,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             await app.state.runner.shutdown()
             await app.state.http.aclose()
+            await app.state.registry_http.aclose()
             await app.state.db.dispose()
             log.info("shutdown")
 

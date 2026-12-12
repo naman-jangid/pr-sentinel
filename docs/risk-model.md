@@ -85,6 +85,10 @@ D = 100 × (1 − Π (1 − v_i))
 
 One strong item dominates. Many weak items accumulate but never exceed 100. The empty set gives 0.
 
+**Pre-existing backlog (calibration, T7).** Within a dimension, all `pre_existing` items collapse into **one** item (the strongest). On a real PR (pallets/markupsafe#538), 57 pre-existing advisories in an unchanged dev lockfile otherwise pushed an unrelated PR to REVIEW_REQUIRED. The backlog is still listed in the report.
+
+**Heuristic item values.** Heuristic findings carry their table value from this document in `signal_weight`, used instead of `sev x conf`. Supply-chain signals are findings too (one per package and signal), so a reviewer can dismiss a single signal and the package risk is recomputed.
+
 ### 7.1 Vulnerability severity — weight 0.25
 
 Items: `sast` and `dependency_vulnerability` findings. `v = sev × conf × intro`.
@@ -181,7 +185,7 @@ Gates and floors consider only findings that are `introduced`, not marked `false
 | **G3** `vulnerability.critical_reachable` | Critical dependency vulnerability or critical SAST finding, confidence high, reach ≥ 0.6 | **BLOCK** |
 | F1 `supply_chain.corroborated` | Any package_risk ≥ 0.60 | ≥ HIGH_RISK |
 | F2 `interface.stale_dependents` | ≥ 3 stale dependents, or ≥ 1 in a sensitive category → HIGH_RISK; else ≥ 1 → REVIEW_REQUIRED | ≥ REVIEW / HIGH |
-| F3 `finding.high_introduced` | Introduced finding: critical (not gated) → HIGH_RISK; high with confidence ≥ medium → REVIEW_REQUIRED | ≥ REVIEW / HIGH |
+| F3 `finding.high_introduced` | Introduced **scanner** finding (heuristic signals have their own floors): critical (not gated) → HIGH_RISK; high with confidence ≥ medium → REVIEW_REQUIRED | ≥ REVIEW / HIGH |
 | F4 `sensitive.untested` | Authentication / authorization / payments file changed, no related test changed | ≥ REVIEW_REQUIRED |
 | F5 `scanner.tampering` | Suppression/config tampering detected | ≥ REVIEW_REQUIRED |
 | F6 `ci.dangerous_trigger` | `pull_request_target` workflow checking out PR head, or broadened permissions with an unpinned action | ≥ HIGH_RISK |
@@ -225,6 +229,7 @@ package_risk = 1 − (0.65 × 0.65 × 0.50 × 0.85 × 0.90) = 0.84  (≥ 2 behav
 D3 = 84 · D2 = 0.84 × reach 1.0 (payments importer) = 84
 D4 = 1 − (1 − 0.6 payments)(1 − 0.40 untested sensitive) = 76
 score = 0.20×84 + 0.20×84 + 0.15×76 = 45.0 → band REVIEW_REQUIRED
+        (unrounded: package_risk 0.8384 → score 44.94, displayed 45; tests assert the exact value)
 floors: F1 (0.84 ≥ 0.60) → HIGH_RISK; F4 → REVIEW_REQUIRED
 final = HIGH_RISK   ("investigate before merging"; not "malware detected")
 ```
@@ -269,6 +274,8 @@ ai: { mode: auto, max_escalation: REVIEW_REQUIRED }
 ```
 
 ## 14. Known weaknesses and calibration plan
+
+- Calibration already applied: pre-existing items collapse per dimension (section 7).
 
 - Weights, bands and signal weights are hand-set. Phase 8 compares verdicts on ≥ 10 labelled cases and adjusts. The dataset is small and authored alongside the rules (**overfitting risk**), so a few cases will be written *after* the rules are frozen, and results will be reported with that caveat.
 - Import-level reachability overestimates exposure for large libraries and underestimates it for dynamic imports.

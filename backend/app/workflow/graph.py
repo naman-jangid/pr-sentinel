@@ -27,13 +27,21 @@ def build_graph(deps: WorkflowDeps, recorder: StepRecorder) -> Any:
     nodes = Nodes(deps)
     graph = StateGraph(AnalysisState)
     for name in (
-        "ingest_pr", "prepare_workspace", "analyze_diff",
-        "run_semgrep", "run_gitleaks", "analyze_dependency_changes",
-        "run_osv", "run_guarddog", "fetch_package_metadata",
-        "build_import_graph", "calculate_blast_radius",
-        "correlate_findings", "calculate_risk_score",
+        "ingest_pr",
+        "prepare_workspace",
+        "analyze_diff",
+        "run_semgrep",
+        "run_gitleaks",
+        "analyze_dependency_changes",
+        "run_osv",
+        "run_guarddog",
+        "fetch_package_metadata",
+        "build_import_graph",
+        "calculate_blast_radius",
+        "correlate_findings",
+        "calculate_risk_score",
         *AI_NODES,
-    ):  # fmt: skip
+    ):
         node_fn: Any = tracked(name, getattr(nodes, name), recorder, fatal=name in FATAL_NODES)
         graph.add_node(name, node_fn)
 

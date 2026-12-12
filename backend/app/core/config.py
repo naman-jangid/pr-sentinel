@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     # Repo-root fixtures/scenarios on the host; mounted read-only at /fixtures/scenarios in compose.
     fixtures_root: Path = Path(__file__).resolve().parents[3] / "fixtures" / "scenarios"
     workspace_root: Path = Path("/tmp/pr-sentinel/workspaces")  # noqa: S108 - per-analysis 0700 subdirs
+    semgrep_rules_dir: Path | None = None  # vendored community rules (set in the container image)
     max_concurrent_analyses: int = Field(default=2, ge=1, le=16)
     max_queued_analyses: int = Field(default=20, ge=0, le=500)
     rate_limit_per_hour: int = Field(default=10, ge=1)

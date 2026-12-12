@@ -41,6 +41,8 @@ def finding_row(analysis_id: Any, f: Finding) -> FindingRow:
         risk_group_ids=f.risk_group_ids,
         review_status=f.review_status.value,
         ai_validation=f.ai_validation,
+        signal_weight=f.signal_weight,
+        reach=f.reach,
     )
 
 
@@ -72,6 +74,12 @@ async def save_results(db: Database, state: Any) -> None:
             analysis.merge_base_sha = workspace.merge_base_sha
         analysis.changed_files = [f.model_dump(mode="json") for f in diff.files] if diff else []
         analysis.scanner_runs = [r.model_dump(mode="json") for r in state.get("scanner_runs", [])]
+        analysis.dependency_changes = [
+            c.model_dump(mode="json") for c in state.get("dependency_changes", [])
+        ]
+        blast_radius = state.get("blast_radius")
+        analysis.blast_radius = blast_radius.model_dump(mode="json") if blast_radius else None
+        analysis.risk_groups = [g.model_dump(mode="json") for g in state.get("risk_groups", [])]
         analysis.assessment = assessment.model_dump(mode="json")
         analysis.coverage = assessment.coverage.model_dump(mode="json")
         analysis.summary = state["summary"].model_dump(mode="json")

@@ -74,6 +74,7 @@ class Category(StrEnum):
     API_CONTRACT = "api_contract"
     SCANNER_TAMPERING = "scanner_tampering"
     INTENT_MISMATCH = "intent_mismatch"
+    CHANGE_SIZE = "change_size"
 
 
 class ScannerName(StrEnum):

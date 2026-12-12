@@ -53,9 +53,12 @@ async def _submit(
     policy: Policy = request.app.state.policy
     if runner.pending() >= settings.max_concurrent_analyses + settings.max_queued_analyses:
         raise ProblemError(
-            503, "queue_full", "Analysis queue is full", "Please retry in a few minutes.",
+            503,
+            "queue_full",
+            "Analysis queue is full",
+            "Please retry in a few minutes.",
             headers={"Retry-After": "120"},
-        )  # fmt: skip
+        )
     ip_hash = service.hash_ip(_client_ip(request), settings.ip_hash_salt.get_secret_value())
     await service.enforce_quota(session, ip_hash, settings.rate_limit_per_hour)
     analysis, token = await service.create_analysis(
@@ -142,9 +145,12 @@ async def run_demo(
         raise ProblemError(404, "scenario_not_found", "Unknown demo scenario") from exc
     options = body.options if body else CreateDemoAnalysisRequest().options
     return await _submit(
-        request, session, source_type=SourceType.FIXTURE, ai_mode=options.ai_mode,
+        request,
+        session,
+        source_type=SourceType.FIXTURE,
+        ai_mode=options.ai_mode,
         scenario_key=scenario.key,
-    )  # fmt: skip
+    )
 
 
 @router.get("/policies/active", tags=["policies"])

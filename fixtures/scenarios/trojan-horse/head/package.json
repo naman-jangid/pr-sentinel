@@ -1,0 +1,12 @@
+{
+  "name": "invoice-service",
+  "version": "1.4.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "quickfmt-currency": "^1.0.3"
+  }
+}

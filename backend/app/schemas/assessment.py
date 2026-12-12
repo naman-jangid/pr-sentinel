@@ -43,6 +43,14 @@ class Coverage(BaseModel):
     notes: list[str] = Field(default_factory=list)
 
 
+class PackageRisk(BaseModel):
+    ecosystem: str
+    name: str
+    package_risk: float
+    reach: float | None = None
+    finding_ids: list[str] = Field(default_factory=list)
+
+
 class RiskAssessment(BaseModel):
     score: float
     display_score: int  # rounded to nearest 5 (avoid false precision)
@@ -50,6 +58,7 @@ class RiskAssessment(BaseModel):
     dimensions: list[DimensionScore]
     triggers: list[RuleTrigger] = Field(default_factory=list)
     coverage: Coverage
+    packages: list[PackageRisk] = Field(default_factory=list)
     deterministic_verdict: Verdict
     ai_adjusted_verdict: Verdict | None = None
     final_verdict: Verdict
@@ -64,3 +73,14 @@ class ReportSummary(BaseModel):
     deterministic: str  # template-generated, always present
     ai: str | None = None  # labelled AI summary, only when AI ran and validated
     recommended_actions: list[RecommendedAction] = Field(default_factory=list)
+
+
+class RiskGroup(BaseModel):
+    """Correlated findings shown as one risk (risk model section 6). Never invents findings."""
+
+    id: str  # stable within an analysis, e.g. "RG1"
+    rule_id: str
+    title: str
+    explanation: str
+    finding_ids: list[str] = Field(default_factory=list)  # display ids
+    severity: str  # max severity of the member findings

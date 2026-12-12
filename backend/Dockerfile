@@ -13,6 +13,9 @@ ARG OSV_SCANNER_SHA256_AMD64=fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac20264
 ARG OSV_SCANNER_SHA256_ARM64=983d22fbad9724514e3fcc6acc83b5fa64c5ffa6b0d9f510028f22c1b223ff81
 ARG SEMGREP_VERSION=1.189.0
 ARG GUARDDOG_VERSION=3.2.0
+# Semgrep community rules (Semgrep Rules License v1.0: internal use; review before hosting).
+ARG SEMGREP_RULES_COMMIT=8eb1ac1eaf0926a8b0434a68552f74edcda40db4
+ARG SEMGREP_RULES_SHA256=8ed3ded7ad8380329d56ac54885f25654b08bf70db3027523c14d8dc7fcfd8c2
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -52,6 +55,28 @@ RUN set -eux; \
 RUN uv tool install "semgrep==${SEMGREP_VERSION}" \
     && uv tool install "guarddog==${GUARDDOG_VERSION}" \
     && semgrep --version && guarddog --version && gitleaks version && osv-scanner --version
+
+# --- Semgrep rules: vendored at build time from a pinned commit; never fetched at runtime ---
+RUN set -eux; \
+    cd /tmp; \
+    curl -fsSLo rules.tgz "https://github.com/semgrep/semgrep-rules/archive/${SEMGREP_RULES_COMMIT}.tar.gz"; \
+    echo "${SEMGREP_RULES_SHA256}  rules.tgz" | sha256sum -c -; \
+    tar -xzf rules.tgz; src="semgrep-rules-${SEMGREP_RULES_COMMIT}"; dst=/opt/semgrep-rules; \
+    for d in python/lang python/flask python/django python/fastapi python/requests \
+             python/sqlalchemy python/jwt python/cryptography python/pycryptodome python/jinja2 \
+             python/boto3 javascript/lang javascript/express javascript/browser \
+             javascript/jsonwebtoken javascript/sequelize javascript/node-crypto javascript/jose \
+             javascript/vm2 javascript/shelljs javascript/serialize-javascript typescript/lang \
+             typescript/react typescript/nestjs yaml/github-actions; do \
+      mkdir -p "$dst/$d"; cp -r "$src/$d/." "$dst/$d/"; \
+    done; \
+    cp "$src/LICENSE" "$dst/LICENSE"; \
+    find "$dst" -type f ! \( -name '*.yaml' -o -name '*.yml' -o -name LICENSE \) -delete; \
+    find "$dst" -type f \( -name '*.test.yaml' -o -name '*.test.yml' -o -name '*.fixed.*' \) -delete; \
+    echo "${SEMGREP_RULES_COMMIT}" > "$dst/COMMIT"; \
+    rm -rf /tmp/*
+
+ENV SEMGREP_RULES_DIR=/opt/semgrep-rules
 
 # --- Application -----------------------------------------------------------------------------
 RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin app

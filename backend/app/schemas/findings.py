@@ -19,7 +19,18 @@ from app.schemas.enums import (
     Severity,
 )
 
-EvidenceKind = Literal["code", "scanner_output", "dependency_metadata", "graph_path", "pr_metadata"]
+EvidenceKind = Literal[
+    "code",
+    "scanner_output",
+    "dependency_metadata",
+    "graph_path",
+    "pr_metadata",
+    "heuristic",
+    "sensitive_path",
+    "stale_dependent",
+    "test_mapping",
+    "package_signal",
+]
 
 
 class EvidenceRef(BaseModel):
@@ -60,6 +71,10 @@ class Finding(BaseModel):
     risk_group_ids: list[uuid.UUID] = Field(default_factory=list)
     review_status: ReviewStatus = ReviewStatus.UNREVIEWED
     ai_validation: Literal["validated", "rejected"] | None = None
+    # Risk-model item value for heuristic findings (section 7); None = severity x confidence.
+    signal_weight: float | None = Field(default=None, ge=0, le=1)
+    # Import-level reachability factor (section 7.2), set during correlation.
+    reach: float | None = Field(default=None, ge=0, le=1)
 
 
 class ScannerRun(BaseModel):

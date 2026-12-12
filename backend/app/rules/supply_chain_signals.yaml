@@ -1,0 +1,59 @@
+# Supply-chain signal weights (docs/risk-model.md section 7.3). Initial EXPERIMENTAL values.
+# Every signal is a heuristic: it does not prove malicious behaviour.
+signals:
+  install_script:            {category: install_time_execution, weight: 0.15, label: "Install-time script present"}
+  install_script_network:    {category: install_time_execution, weight: 0.35, label: "Install script invokes network or shell"}
+  obfuscation:               {category: obfuscation,            weight: 0.35, label: "Obfuscated code executed at runtime"}
+  env_read_and_network_send: {category: exfiltration,           weight: 0.50, label: "Reads environment/credentials and sends data over the network"}
+  exfiltration:              {category: exfiltration,           weight: 0.50, label: "Data exfiltration pattern"}
+  suspicious_network:        {category: network,                weight: 0.25, label: "Hardcoded IPs, shady links or suspicious domains"}
+  reverse_shell:             {category: network,                weight: 0.50, label: "Reverse-shell pattern"}
+  process_execution:         {category: process_execution,      weight: 0.20, label: "Shell/process execution in package code"}
+  download_and_execute:      {category: process_execution,      weight: 0.35, label: "Downloads and executes a payload"}
+  typosquatting:             {category: metadata_anomaly,       weight: 0.30, label: "Name similar to a popular package"}
+  new_package_7d:            {category: metadata_anomaly,       weight: 0.15, label: "Package first published less than 7 days ago"}
+  new_package_30d:           {category: metadata_anomaly,       weight: 0.10, label: "Package first published less than 30 days ago"}
+  fresh_version_72h:         {category: metadata_anomaly,       weight: 0.10, label: "Version published less than 72 hours before analysis"}
+  maintainers_changed:       {category: metadata_anomaly,       weight: 0.20, label: "Maintainer set changed between versions"}
+  single_maintainer_no_repo: {category: metadata_anomaly,       weight: 0.10, label: "Single maintainer and no repository link"}
+  metadata_anomaly:          {category: metadata_anomaly,       weight: 0.10, label: "Package metadata anomaly"}
+
+# GuardDog 3.x rule id -> signal id. capability-* rules describe capabilities, not threats,
+# and are only used to corroborate (environment read + outbound network).
+guarddog:
+  threat-network-exfiltration: exfiltration
+  threat-network-exfil-sysinfo: exfiltration
+  threat-network-dns-exfil: exfiltration
+  threat-network-exfil-messenger: exfiltration
+  threat-runtime-obfuscation: obfuscation
+  threat-runtime-obfuscation-api: obfuscation
+  threat-runtime-obfuscation-base64exec: obfuscation
+  threat-runtime-obfuscation-chr: obfuscation
+  threat-runtime-obfuscation-dynamic-eval: obfuscation
+  threat-runtime-obfuscation-general: obfuscation
+  threat-runtime-obfuscation-hidden-code: obfuscation
+  threat-runtime-obfuscation-import-exec: obfuscation
+  threat-runtime-obfuscation-js-mangling: obfuscation
+  threat-runtime-obfuscation-pyarmor: obfuscation
+  threat-runtime-obfuscation-steganography: obfuscation
+  threat-runtime-obfuscation-unicode: obfuscation
+  threat-process-powershell-encoded: obfuscation
+  threat-npm-preinstall-script: install_script
+  threat-setup-network-in-install: install_script_network
+  threat-setup-suspicious-imports: install_script
+  threat-network-outbound-shady-links: suspicious_network
+  threat-npm-http-dependency: suspicious_network
+  threat-network-reverse-shell: reverse_shell
+  threat-process-spawn-silent: process_execution
+  threat-process-injection-dll: process_execution
+  threat-process-memory: process_execution
+  threat-process-cryptomining: process_execution
+  threat-process-download-exec: download_and_execute
+  typosquatting: typosquatting
+  deceptive_author: metadata_anomaly
+  unclaimed_maintainer_email_domain: metadata_anomaly
+  potentially_compromised_email_domain: metadata_anomaly
+  metadata_mismatch: metadata_anomaly
+  direct_url_dependency: metadata_anomaly
+  bundled_binary: metadata_anomaly
+  provenance_regression: metadata_anomaly

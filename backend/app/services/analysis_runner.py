@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from sqlalchemy import update
 
 from app.core.config import Settings
+from app.core.http import SafeHttpClient
 from app.core.logging import get_logger
 from app.ingestion.errors import IngestionError
 from app.ingestion.github import GitHubClient
@@ -31,11 +32,18 @@ ANALYSIS_TIMEOUT_S = 600.0
 
 class AnalysisRunner:
     def __init__(
-        self, settings: Settings, db: Database, github: GitHubClient, policy: Policy
+        self,
+        settings: Settings,
+        db: Database,
+        github: GitHubClient,
+        policy: Policy,
+        registry_http: SafeHttpClient,
     ) -> None:
         self._settings = settings
         self._db = db
-        self._deps = WorkflowDeps(settings=settings, db=db, github=github, policy=policy)
+        self._deps = WorkflowDeps(
+            settings=settings, db=db, github=github, policy=policy, registry_http=registry_http
+        )
         self._semaphore = asyncio.Semaphore(settings.max_concurrent_analyses)
         self._tasks: set[asyncio.Task[None]] = set()
 

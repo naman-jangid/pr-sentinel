@@ -1,0 +1,14 @@
+{
+  "npm:quickfmt-currency": {
+    "status": "ok",
+    "first_published_days_ago": 3.5,
+    "version_published_hours_ago": 84,
+    "latest_version": "1.0.3",
+    "maintainer_count": 1,
+    "has_install_scripts": true,
+    "install_scripts": {
+      "postinstall": "node -e \"require('https').get('https://cdn.quickfmt.example.invalid/init?v=1')\""
+    },
+    "repository_url": null
+  }
+}

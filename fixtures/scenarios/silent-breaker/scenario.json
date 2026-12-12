@@ -1,0 +1,17 @@
+{
+  "key": "silent-breaker",
+  "title": "Silent breaker: renamed field with stale readers",
+  "description": "A rename of Order.total updates one caller, while three other modules (one in billing) still read the old name. Python has no compile step, so this only fails at runtime.",
+  "demo": true,
+  "pr": {
+    "title": "Rename order total field for clarity",
+    "body": "Renames Order.total to Order.total_amount so it is not confused with line totals. Updates order creation.",
+    "author": "fixture-author",
+    "base_ref": "main",
+    "head_ref": "feature/rename-order-total"
+  },
+  "simulated": [
+    "The repository is a small synthetic Python application written for this scenario.",
+    "The stale readers are intentional: they are the failure this scenario demonstrates."
+  ]
+}

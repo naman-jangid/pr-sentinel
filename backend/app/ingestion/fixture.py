@@ -77,6 +77,11 @@ def list_scenarios(root: Path) -> list[FixtureScenario]:
     return scenarios
 
 
+def load_scenario_dir(root: Path, key: str) -> Path:
+    """The validated directory of a scenario (for fixture registry.json and packages/)."""
+    return scenarios_root(root) / load_scenario(root, key).key
+
+
 def load_scenario(root: Path, key: str) -> FixtureScenario:
     if not SCENARIO_KEY_RE.match(key):
         raise IngestionError("scenario_not_found", "invalid scenario key")
@@ -137,21 +142,26 @@ async def materialize_fixture(
         await run_git(staging, "init", "-q")
         _copy_tree(scenario_dir / "base", staging, scenario.key)
         await run_git(staging, "add", "-A")
-        await run_git(staging, "commit", "-q", "--allow-empty", "-m", "Base",
-                      env_extra=commit_env)  # fmt: skip
+        await run_git(staging, "commit", "-q", "--allow-empty", "-m", "Base", env_extra=commit_env)
         await run_git(staging, "branch", "pr-base")
         _clear_worktree(staging)
         _copy_tree(scenario_dir / "head", staging, scenario.key)
         await run_git(staging, "add", "-A")
-        await run_git(staging, "commit", "-q", "--allow-empty", "-m", scenario.pr.title,
-                      env_extra=commit_env)  # fmt: skip
+        await run_git(
+            staging, "commit", "-q", "--allow-empty", "-m", scenario.pr.title, env_extra=commit_env
+        )
 
         await run_git(dirs.repo_dir, "init", "-q")
         await run_git(
-            dirs.repo_dir, "fetch", "-q", "--no-tags", str(staging),
-            f"+refs/heads/main:{HEAD_REF}", f"+refs/heads/pr-base:{BASE_REF}",
+            dirs.repo_dir,
+            "fetch",
+            "-q",
+            "--no-tags",
+            str(staging),
+            f"+refs/heads/main:{HEAD_REF}",
+            f"+refs/heads/pr-base:{BASE_REF}",
             allow_local_file_protocol=True,
-        )  # fmt: skip
+        )
         head_sha = (await run_git(dirs.repo_dir, "rev-parse", HEAD_REF)).stdout.decode().strip()
         base_sha = (await run_git(dirs.repo_dir, "rev-parse", BASE_REF)).stdout.decode().strip()
     finally:

@@ -1,0 +1,17 @@
+{
+  "key": "clean-refactor",
+  "title": "Clean refactor with updated tests",
+  "description": "A formatting-helper refactor that keeps every public signature, adds tests, and touches no dependencies, manifests or sensitive paths.",
+  "demo": true,
+  "pr": {
+    "title": "Extract shared helpers in formatting utilities",
+    "body": "Pulls the repeated padding and grouping logic in app/utils/formatting.py into small private helpers, adds two public convenience functions, and extends the tests.",
+    "author": "fixture-author",
+    "base_ref": "main",
+    "head_ref": "refactor/formatting-helpers"
+  },
+  "simulated": [
+    "The repository is a small synthetic Python application written for this scenario.",
+    "A LOW_RISK verdict means no significant risks were detected in the analysis performed, not that the change is secure."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "invoice-service",
+  "version": "1.4.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {}
+}

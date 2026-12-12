@@ -60,6 +60,10 @@ def main() -> int:
         urllib.request.urlopen(API + "/demo/scenarios", timeout=10).read())]  # noqa: S310
     try:
         ok = all([run(k) for k in keys])
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode(errors="replace")[:300]
+        print(f"API returned HTTP {exc.code}: {detail}")
+        return 1
     except urllib.error.URLError as exc:
         print(f"API not reachable at {API} ({exc}); run `make up` first")
         return 1

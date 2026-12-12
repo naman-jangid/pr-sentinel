@@ -1,0 +1,44 @@
+# PR Sentinel custom Semgrep rules (server-side; repository rule files are never loaded).
+rules:
+  - id: sentinel.python.sql-built-from-string
+    languages: [python]
+    severity: ERROR
+    message: >-
+      SQL query is built with string formatting and passed to execute(). If any part comes from
+      user input this is SQL injection. Use parameterised queries.
+    metadata:
+      category: security
+      confidence: MEDIUM
+      cwe: ["CWE-89: SQL Injection"]
+      owasp: ["A03:2021 - Injection"]
+    patterns:
+      - pattern-either:
+          - pattern: $CUR.execute(f"...", ...)
+          - pattern: $CUR.execute("..." % $X, ...)
+          - pattern: $CUR.execute("..." + $X, ...)
+          - pattern: $CUR.execute("...".format(...), ...)
+          - pattern: |
+              $Q = f"..."
+              ...
+              $CUR.execute($Q, ...)
+          - pattern: |
+              $Q = "..." + $X
+              ...
+              $CUR.execute($Q, ...)
+  - id: sentinel.js.child-process-exec-dynamic
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      A shell command is built dynamically and run with child_process. Untrusted input here
+      allows command injection. Use execFile/spawn with an argument list.
+    metadata:
+      category: security
+      confidence: MEDIUM
+      cwe: ["CWE-78: OS Command Injection"]
+    patterns:
+      - pattern-either:
+          - pattern: require("child_process").exec(`...${$X}...`, ...)
+          - pattern: $CP.exec(`...${$X}...`, ...)
+          - pattern: $CP.execSync(`...${$X}...`, ...)
+          - pattern: $CP.exec("..." + $X, ...)
+          - pattern: $CP.execSync("..." + $X, ...)

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.schemas.enums import Confidence, Severity
+from app.schemas.enums import Category, Confidence, Severity
 from app.schemas.findings import Finding
 
 _SEVERITY_ORDER = [Severity.CRITICAL, Severity.HIGH, Severity.MEDIUM, Severity.LOW, Severity.INFO]
@@ -19,8 +19,12 @@ def _dedup_key(finding: Finding) -> tuple[object, ...]:
             finding.package_version,
             ids,
         )
-    if finding.file_path is not None:
+    if finding.category == Category.SUPPLY_CHAIN_SIGNAL and finding.package_name:
+        return ("signal", finding.package_ecosystem, finding.package_name, finding.rule_id)
+    if finding.file_path is not None and finding.line_start is not None:
         return ("code", finding.category, finding.file_path, finding.line_start)
+    if finding.file_path is not None:
+        return ("file", finding.category, finding.file_path, finding.rule_id)
     return ("other", finding.fingerprint)
 
 
