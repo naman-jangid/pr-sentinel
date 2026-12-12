@@ -1,0 +1,6 @@
+# PR Sentinel gitleaks configuration: the upstream default rules.
+# Passed explicitly with --config so repository-supplied .gitleaks.toml files are ignored.
+title = "PR Sentinel"
+
+[extend]
+useDefault = true

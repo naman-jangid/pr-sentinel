@@ -14,8 +14,12 @@ from app import __version__
 from app.api.router import api_router
 from app.core.config import Settings, get_settings
 from app.core.errors import install_error_handlers
+from app.core.http import SafeHttpClient
 from app.core.logging import configure_logging, get_logger
+from app.ingestion.github import GitHubClient
 from app.persistence.db import Database
+from app.risk_engine.policy import get_active_policy
+from app.services.analysis_runner import AnalysisRunner
 
 log = get_logger(__name__)
 
@@ -28,6 +32,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.settings = settings
         app.state.db = Database(settings.database_url)
+        app.state.policy = get_active_policy()
+        app.state.http = SafeHttpClient()
+        token = settings.github_token.get_secret_value() if settings.github_token else None
+        app.state.runner = AnalysisRunner(
+            settings, app.state.db, GitHubClient(app.state.http, token), app.state.policy
+        )
+        try:
+            await app.state.runner.recover_interrupted()
+        except Exception:
+            log.exception("startup_recovery_failed")
         log.info(
             "startup",
             version=__version__,
@@ -37,6 +51,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             yield
         finally:
+            await app.state.runner.shutdown()
+            await app.state.http.aclose()
             await app.state.db.dispose()
             log.info("shutdown")
 

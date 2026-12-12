@@ -2,24 +2,27 @@
 
 ## ▶ NEXT
 
-**Sunday batch — T2 Ingestion → T3 Slice 1 ∥ T4 Thin UI.** Paste this into Claude Code from the project root, with Docker Desktop running:
+**Monday batch: T5 Scanners → T6 Repository intelligence → T7 Full risk engine.** Paste this into Claude Code from the project root, with Docker Desktop running:
 
 ```
-Continue with Sunday's tasks from TODO.md: T2 (Ingestion), then T3 (Slice 1) with T4 (Thin UI)
-in a parallel agent, as described in docs/implementation-plan.md §3. Work autonomously; ask only
-before architecture changes or unplanned dependencies. Make a local git commit at each green
-checkpoint (after T1 state, after T2, after T3+T4). If something blocks, stop at the last green
-checkpoint. Finish with PROJECT_CONTEXT.md and TODO.md updated and a short status summary with
-the exact next command.
+Continue with Monday's tasks from TODO.md: T5 (Semgrep with vendored rule packs, OSV base/head
+diff, GuardDog, registry metadata, dependency diff, tampering/CI heuristics), then T6 (import
+graph, symbol diff, blast radius, sensitive paths, test mapping, silent-breaker and
+clean-refactor fixtures) and T7 (full risk engine, trojan-horse fixture, worked-example tests),
+as described in docs/implementation-plan.md §3. Replace the "not implemented" nodes in
+backend/app/workflow/nodes.py; keep the coverage rule honest. Work autonomously; ask only before
+architecture changes or unplanned dependencies. Make a local git commit at each green
+checkpoint (never push). Finish with PROJECT_CONTEXT.md and TODO.md updated and a short status
+summary with the exact next command.
 ```
 
-Quick health check of the current state (optional):
+Check the current state first (optional):
 
 ```bash
-cd ~/Desktop/pr-sentinel && make up && curl -s localhost:8000/api/v1/health/ready
+cd ~/Desktop/pr-sentinel && make up && make demo-secret
 ```
 
-Then open http://localhost:3000. The System status card should show every check as `ok`.
+Expected output: `leaked-secret  BLOCK` with two redacted Gitleaks findings. Then open the printed report link.
 
 ---
 
@@ -28,10 +31,10 @@ Then open http://localhost:3000. The System status card should show every check 
 - [x] **T1** Foundation: git init, compose, backend skeleton + health + DB + Alembic, **scanner image (arm64 ✅)**, frontend shell, test setup
 
 ## Sun 13 Dec
-- [ ] **T2** Ingestion: PR URL validator, allowlisted HTTP client, GitHub metadata, hardened workspace, fixture source, diff parser, `leaked-secret` fixture
-- [ ] **T3** Slice 1: LangGraph skeleton, step tracking, runner, Gitleaks adapter, minimal risk engine (G1 + coverage), analyses/demo API, review token, quota
-- [ ] **T4** Thin UI *(parallel agent with T3)*: submit form, demo cards, progress, minimal report
-- [ ] ✅ Checkpoint: the leaked-secret demo and one real public PR work end-to-end in the browser
+- [x] **T2** Ingestion: PR URL validator, allowlisted HTTP client, GitHub metadata, hardened workspace, fixture source, diff parser, `leaked-secret` fixture
+- [x] **T3** Slice 1: LangGraph skeleton, step tracking, runner, Gitleaks adapter, minimal risk engine (G1 + coverage), analyses/demo API, review token, quota
+- [x] **T4** Thin UI *(parallel agent with T3)*: submit form, demo cards, progress, minimal report
+- [x] ✅ Checkpoint: the leaked-secret demo and one real public PR work end-to-end in the browser (verified 2026-12-12)
 
 ## Mon 14 Dec
 - [ ] **T5** Semgrep (+ CI rules), OSV (base/head diff), GuardDog, registry metadata, dependency diff, tampering/CI heuristics
@@ -41,7 +44,7 @@ Then open http://localhost:3000. The System status card should show every check 
 
 ## Tue 15 Dec
 - [ ] **T8** Gemini provider, context packing, prompts, evidence validator, AI routing + capped escalation
-- [ ] **T9** Fix landing-page font fallback; full report UI, blast-radius view, dependency cards, finding sheet, review + override, settings (read-only)
+- [ ] **T9** Full report UI (font fallback fixed in T4), blast-radius view, dependency cards, finding sheet, review + override, settings (read-only)
 - [ ] **T10a** *(parallel agent)* ≥ 7 more labelled fixtures (≥ 10 total)
 - [ ] **T10b** Evaluation harness (3 modes) → `docs/evaluation.md` with measured numbers only
 - [ ] **T11** README, CI workflow, demo script

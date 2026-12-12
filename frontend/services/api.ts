@@ -1,18 +1,132 @@
-import type { ReadinessResponse } from "@/types/api";
+import type {
+  AnalysisListItem,
+  AnalysisOptions,
+  AnalysisView,
+  CreateAnalysisRequest,
+  CreateAnalysisResponse,
+  CreateDemoAnalysisRequest,
+  DemoScenarioView,
+  ProblemDetails,
+  ReadinessResponse,
+  ReportView,
+} from "@/types/api";
 
+export type ApiErrorKind = "unreachable" | "http" | "invalid";
+
+export interface ApiErrorInit {
+  kind: ApiErrorKind;
+  status?: number | null;
+  code?: string | null;
+  title?: string | null;
+  detail?: string | null;
+  retryAfter?: number | null;
+}
+
+/** Error from the API: transport failure, problem+json response, or malformed body. */
 export class ApiError extends Error {
-  readonly kind: "unreachable" | "http" | "invalid";
+  readonly kind: ApiErrorKind;
   readonly status: number | null;
+  readonly code: string | null;
+  readonly title: string | null;
+  readonly detail: string | null;
+  /** Seconds, from the Retry-After header (429). */
+  readonly retryAfter: number | null;
 
-  constructor(
-    kind: "unreachable" | "http" | "invalid",
-    message: string,
-    status: number | null = null,
-  ) {
+  constructor(message: string, init: ApiErrorInit) {
     super(message);
     this.name = "ApiError";
-    this.kind = kind;
-    this.status = status;
+    this.kind = init.kind;
+    this.status = init.status ?? null;
+    this.code = init.code ?? null;
+    this.title = init.title ?? null;
+    this.detail = init.detail ?? null;
+    this.retryAfter = init.retryAfter ?? null;
+  }
+}
+
+const BASE = "/api/v1";
+
+async function toApiError(res: Response): Promise<ApiError> {
+  let problem: ProblemDetails = {};
+  try {
+    const body: unknown = await res.json();
+    if (typeof body === "object" && body !== null) problem = body as ProblemDetails;
+  } catch {
+    // Non-JSON error body: fall back to the status line below.
+  }
+  const retryHeader = res.headers.get("Retry-After");
+  const retry = retryHeader !== null ? Number.parseInt(retryHeader, 10) : NaN;
+  const title = typeof problem.title === "string" ? problem.title : `HTTP ${res.status}`;
+  return new ApiError(title, {
+    kind: "http",
+    status: res.status,
+    code: typeof problem.code === "string" ? problem.code : null,
+    title,
+    detail: typeof problem.detail === "string" ? problem.detail : null,
+    retryAfter: Number.isFinite(retry) ? retry : null,
+  });
+}
+
+async function request<T>(
+  path: string,
+  init?: { method?: "GET" | "POST"; body?: unknown },
+): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      method: init?.method ?? "GET",
+      headers: {
+        Accept: "application/json",
+        ...(init?.body !== undefined ? { "Content-Type": "application/json" } : {}),
+      },
+      body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError("Backend unreachable", { kind: "unreachable" });
+  }
+  if (!res.ok) throw await toApiError(res);
+  try {
+    return (await res.json()) as T;
+  } catch {
+    throw new ApiError("Invalid response from server", { kind: "invalid", status: res.status });
+  }
+}
+
+const DEFAULT_OPTIONS: AnalysisOptions = { ai_mode: "auto" };
+
+export function createAnalysis(prUrl: string): Promise<CreateAnalysisResponse> {
+  const body: CreateAnalysisRequest = { pr_url: prUrl, options: DEFAULT_OPTIONS };
+  return request("/analyses", { method: "POST", body });
+}
+
+export function listDemoScenarios(): Promise<DemoScenarioView[]> {
+  return request("/demo/scenarios");
+}
+
+export function createDemoAnalysis(key: string): Promise<CreateAnalysisResponse> {
+  const body: CreateDemoAnalysisRequest = { options: DEFAULT_OPTIONS };
+  return request(`/demo/scenarios/${encodeURIComponent(key)}/analyses`, {
+    method: "POST",
+    body,
+  });
+}
+
+export function getAnalysis(id: string): Promise<AnalysisView> {
+  return request(`/analyses/${encodeURIComponent(id)}`);
+}
+
+export function getReport(id: string): Promise<ReportView> {
+  return request(`/analyses/${encodeURIComponent(id)}/report`);
+}
+
+/** Listing may be disabled server-side (404); that is reported as "no list" (null). */
+export async function listAnalyses(limit = 10): Promise<AnalysisListItem[] | null> {
+  try {
+    return await request<AnalysisListItem[]>(`/analyses?limit=${limit}`);
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
   }
 }
 
@@ -36,21 +150,24 @@ export async function getReadiness(): Promise<ReadinessResponse> {
       cache: "no-store",
     });
   } catch {
-    throw new ApiError("unreachable", "Backend unreachable");
+    throw new ApiError("Backend unreachable", { kind: "unreachable" });
   }
 
   if (res.status !== 200 && res.status !== 503) {
-    throw new ApiError("http", `Unexpected response (HTTP ${res.status})`, res.status);
+    throw new ApiError(`Unexpected response (HTTP ${res.status})`, {
+      kind: "http",
+      status: res.status,
+    });
   }
 
   let body: unknown;
   try {
     body = await res.json();
   } catch {
-    throw new ApiError("invalid", "Invalid readiness response", res.status);
+    throw new ApiError("Invalid readiness response", { kind: "invalid", status: res.status });
   }
   if (!isReadinessResponse(body)) {
-    throw new ApiError("invalid", "Invalid readiness response", res.status);
+    throw new ApiError("Invalid readiness response", { kind: "invalid", status: res.status });
   }
   return body;
 }

@@ -1,3 +1,4 @@
+import { DemoScenarios } from "@/components/demo-scenarios";
 import { FeatureCard } from "@/components/feature-card";
 import { PrUrlForm } from "@/components/pr-url-form";
 import { SystemStatus } from "@/components/system-status";
@@ -12,8 +13,8 @@ export default function Home() {
         </p>
       </header>
 
-      <section className="grid gap-10 lg:grid-cols-[1fr_20rem]">
-        <div className="space-y-6">
+      <section>
+        <div className="max-w-3xl space-y-6">
           <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
             Know the risk before you merge.
           </h1>
@@ -26,8 +27,9 @@ export default function Home() {
             No signup required for public repositories.
           </p>
         </div>
-        <SystemStatus />
       </section>
+
+      <DemoScenarios />
 
       <section className="grid gap-4 sm:grid-cols-3">
         <FeatureCard title="Security scanners">
@@ -39,6 +41,10 @@ export default function Home() {
         <FeatureCard title="Evidence-backed AI reasoning">
           Adds contextual reasoning that must cite evidence from the analysis, alongside a deterministic risk engine.
         </FeatureCard>
+      </section>
+
+      <section className="max-w-sm">
+        <SystemStatus />
       </section>
     </main>
   );

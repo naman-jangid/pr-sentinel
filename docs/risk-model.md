@@ -259,7 +259,7 @@ name: default
 weights: { vulnerability_severity: 0.25, exploitability: 0.20, dependency_reputation: 0.20,
            code_change: 0.15, secret_exposure: 0.10, cicd_config: 0.10 }
 bands: { review_required: 20, high_risk: 50 }
-factors: { preexisting: 0.2 }
+factors: { preexisting: 0.2, test_path_secret: 0.3 }
 blast_radius: { max_depth: 4, stale_dependents_high_risk: 3 }
 gates:  { secret_introduced: true, known_malicious: true, critical_reachable: true }
 floors: { supply_chain_corroborated: HIGH_RISK, supply_chain_suspicious: REVIEW_REQUIRED,

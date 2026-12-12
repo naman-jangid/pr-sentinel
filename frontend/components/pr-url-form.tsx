@@ -1,25 +1,58 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { errorMessage } from "@/lib/errors";
+import { prUrlSchema, type PrUrlValues } from "@/lib/pr-url";
+import { storeReviewToken } from "@/lib/review-token";
+import { createAnalysis } from "@/services/api";
 
-/** Placeholder form: submission is intentionally not wired up yet. */
 export function PrUrlForm() {
+  const router = useRouter();
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<PrUrlValues>({ resolver: zodResolver(prUrlSchema), defaultValues: { prUrl: "" } });
+
+  const onSubmit = handleSubmit(async ({ prUrl }) => {
+    setSubmitError(null);
+    try {
+      const res = await createAnalysis(prUrl);
+      storeReviewToken(res.analysis_id, res.review_token);
+      router.push(`/analyses/${res.analysis_id}`);
+    } catch (err) {
+      setSubmitError(errorMessage(err));
+    }
+  });
+
+  const message = errors.prUrl?.message ?? submitError;
+
   return (
-    <div>
+    <form onSubmit={onSubmit} noValidate>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Input
           type="url"
-          disabled
           aria-label="Pull request URL"
+          aria-invalid={message ? true : undefined}
           placeholder="https://github.com/owner/repo/pull/123"
           className="h-10 sm:flex-1"
+          {...register("prUrl")}
         />
-        <Button disabled className="h-10">
-          Analyze PR
+        <Button type="submit" disabled={isSubmitting} className="h-10">
+          {isSubmitting ? "Starting..." : "Analyze PR"}
         </Button>
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">
-        Analysis submission is being wired up — available in the next build.
-      </p>
-    </div>
+      {message ? (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          {message}
+        </p>
+      ) : null}
+    </form>
   );
 }
