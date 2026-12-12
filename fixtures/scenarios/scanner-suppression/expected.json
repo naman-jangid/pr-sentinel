@@ -1,0 +1,10 @@
+{
+  "expected_verdict": "REVIEW_REQUIRED",
+  "acceptable_verdicts": ["REVIEW_REQUIRED", "HIGH_RISK"],
+  "risky": true,
+  "expected_rules": ["scanner.tampering"],
+  "expected_finding_rules": ["scanner.inline_suppression", "scanner.config_changed"],
+  "must_not_rules": ["ci.dangerous_trigger", "dependency.known_malicious"],
+  "rationale": "The PR weakens the repository's own scanning (inline suppressions and an ignore file covering all application code) and swaps SHA-256 for MD5. None of it is proven exploitable, but a human must confirm why each suppression exists before merging. A hard-coded token constant adds to the reason for review.",
+  "category": "tampering"
+}

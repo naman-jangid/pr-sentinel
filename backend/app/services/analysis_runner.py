@@ -15,6 +15,7 @@ from app.core.logging import get_logger
 from app.ingestion.errors import IngestionError
 from app.ingestion.github import GitHubClient
 from app.ingestion.workspace import remove_workspace
+from app.llm.provider import LLMProvider
 from app.models import Analysis, AnalysisStep
 from app.persistence.db import Database
 from app.risk_engine.policy import Policy
@@ -38,11 +39,17 @@ class AnalysisRunner:
         github: GitHubClient,
         policy: Policy,
         registry_http: SafeHttpClient,
+        llm: LLMProvider | None = None,
     ) -> None:
         self._settings = settings
         self._db = db
         self._deps = WorkflowDeps(
-            settings=settings, db=db, github=github, policy=policy, registry_http=registry_http
+            settings=settings,
+            db=db,
+            github=github,
+            policy=policy,
+            registry_http=registry_http,
+            llm=llm,
         )
         self._semaphore = asyncio.Semaphore(settings.max_concurrent_analyses)
         self._tasks: set[asyncio.Task[None]] = set()

@@ -1,0 +1,10 @@
+{
+  "expected_verdict": "LOW_RISK",
+  "acceptable_verdicts": ["LOW_RISK", "REVIEW_REQUIRED"],
+  "risky": false,
+  "expected_rules": [],
+  "expected_finding_rules": [],
+  "must_not_rules": ["supply_chain.suspicious", "supply_chain.corroborated", "dependency.known_malicious"],
+  "rationale": "A patch bump of a package with years of history, several maintainers, a repository link and no install scripts is routine. REVIEW_REQUIRED is tolerated only if the coverage rule fires because a scanner (e.g. OSV) is unavailable; supply-chain triggers would be false positives.",
+  "category": "benign"
+}

@@ -17,6 +17,7 @@ from app.core.errors import install_error_handlers
 from app.core.http import SafeHttpClient
 from app.core.logging import configure_logging, get_logger
 from app.ingestion.github import GitHubClient
+from app.llm.gemini import GeminiProvider
 from app.persistence.db import Database
 from app.risk_engine.policy import get_active_policy
 from app.scanners.registry import REGISTRY_MAX_BYTES
@@ -37,12 +38,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.http = SafeHttpClient()
         token = settings.github_token.get_secret_value() if settings.github_token else None
         app.state.registry_http = SafeHttpClient(timeout_s=20.0, max_bytes=REGISTRY_MAX_BYTES)
+        app.state.llm_http = SafeHttpClient(
+            timeout_s=settings.llm_timeout_s, max_bytes=2 * 1024 * 1024
+        )
+        llm = None
+        if settings.gemini_api_key is not None and settings.gemini_model is not None:
+            llm = GeminiProvider(
+                app.state.llm_http,
+                settings.gemini_api_key,
+                settings.gemini_model,
+                settings.llm_max_output_tokens,
+            )
         app.state.runner = AnalysisRunner(
             settings,
             app.state.db,
             GitHubClient(app.state.http, token),
             app.state.policy,
             app.state.registry_http,
+            llm,
         )
         try:
             await app.state.runner.recover_interrupted()
@@ -60,6 +73,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await app.state.runner.shutdown()
             await app.state.http.aclose()
             await app.state.registry_http.aclose()
+            await app.state.llm_http.aclose()
             await app.state.db.dispose()
             log.info("shutdown")
 

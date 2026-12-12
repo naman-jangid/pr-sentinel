@@ -1,0 +1,16 @@
+{
+  "key": "sql-injection",
+  "title": "SQL built from user input",
+  "description": "A refactor replaces a parameterised query with an f-string that embeds a request parameter, and adds a handler that passes the raw query parameter through.",
+  "demo": false,
+  "pr": {
+    "title": "Simplify customer search query",
+    "body": "Inlines the name into the SQL string; adds a handler for GET /customers.",
+    "author": "fixture-author",
+    "base_ref": "main",
+    "head_ref": "feature/simplify-search"
+  },
+  "simulated": [
+    "The whole repository is synthetic and exists only as an evaluation fixture. Nothing in it is executed, built or installed by PR Sentinel."
+  ]
+}

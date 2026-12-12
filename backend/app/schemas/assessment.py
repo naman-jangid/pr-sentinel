@@ -51,6 +51,14 @@ class PackageRisk(BaseModel):
     finding_ids: list[str] = Field(default_factory=list)
 
 
+class ScoringContext(BaseModel):
+    """Inputs besides findings that the engine needs to re-score after a human review."""
+
+    capabilities: list[str] = Field(default_factory=list)
+    not_analysed: list[str] = Field(default_factory=list)
+    coverage_notes: list[str] = Field(default_factory=list)
+
+
 class RiskAssessment(BaseModel):
     score: float
     display_score: int  # rounded to nearest 5 (avoid false precision)
@@ -62,6 +70,7 @@ class RiskAssessment(BaseModel):
     deterministic_verdict: Verdict
     ai_adjusted_verdict: Verdict | None = None
     final_verdict: Verdict
+    context: ScoringContext | None = None
 
 
 class RecommendedAction(BaseModel):

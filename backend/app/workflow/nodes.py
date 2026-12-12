@@ -30,6 +30,7 @@ from app.analysis.supply_chain import (
 )
 from app.core.config import Settings
 from app.core.http import SafeHttpClient
+from app.core.logging import get_logger
 from app.ingestion.errors import IngestionError
 from app.ingestion.fixture import load_scenario, load_scenario_dir, materialize_fixture
 from app.ingestion.github import GitHubClient
@@ -41,6 +42,10 @@ from app.ingestion.workspace import (
     finalize_workspace,
     safe_join,
 )
+from app.llm.context import build_context
+from app.llm.prompts import PROMPT_VERSION, RETRY_SUFFIX, SYSTEM_PROMPT
+from app.llm.provider import LLMError, LLMProvider, LLMSchemaError
+from app.llm.validator import validate
 from app.models import Analysis
 from app.persistence.db import Database
 from app.persistence.results import save_results
@@ -51,6 +56,7 @@ from app.risk_engine.correlate import (
     risk_groups,
     supply_chain_findings,
 )
+from app.risk_engine.escalation import apply_ai_escalation, escalating_insights
 from app.risk_engine.explain import build_summary
 from app.risk_engine.normalize import normalize
 from app.risk_engine.policy import Policy
@@ -69,6 +75,7 @@ from app.rules import RULES_DIR
 from app.scanners import gitleaks, guarddog, osv, semgrep
 from app.scanners.registry import fetch_metadata, load_fixture_registry
 from app.scanners.versions import get_scanner_versions
+from app.schemas.ai import AIAnalysis, AIResult, TokenUsage
 from app.schemas.deps import DependencyChange, PackageMetadata, PackageSignal
 from app.schemas.enums import AIMode, AIStatus, ScannerName, ScannerStatus, SourceType, StepStatus
 from app.schemas.findings import Finding, ScannerRun
@@ -78,7 +85,7 @@ from app.schemas.repo import BlastRadius, SensitiveCategory
 from app.workflow.state import AnalysisState
 from app.workflow.tracking import NodeResult
 
-NOT_IMPLEMENTED = "Not implemented yet"
+log = get_logger(__name__)
 _MAX_DEP_FILE_BYTES = 10 * 1024 * 1024
 _MAX_TEXT_BYTES = 1024 * 1024
 _MAX_TEXT_FILES = 300
@@ -92,6 +99,7 @@ class WorkflowDeps:
     github: GitHubClient
     policy: Policy
     registry_http: SafeHttpClient
+    llm: LLMProvider | None = None
 
 
 def _version(versions: Mapping[Any, ScannerCheck], name: str) -> str | None:
@@ -568,15 +576,116 @@ class Nodes:
 
     # --- AI (T8) ---------------------------------------------------------------------------
     def decide_ai(self, state: AnalysisState) -> tuple[AIStatus, str | None]:
-        if state["request"].ai_mode == AIMode.NEVER:
+        """Route: AI runs only when allowed, configured and there is something to reason about."""
+        mode = state["request"].ai_mode
+        if mode == AIMode.NEVER:
             return AIStatus.SKIPPED, "disabled_by_request"
-        return AIStatus.SKIPPED, "not_implemented"
+        if self.deps.policy.ai.mode == AIMode.NEVER:
+            return AIStatus.SKIPPED, "disabled_by_policy"
+        if self.deps.llm is None:
+            return AIStatus.SKIPPED, "not_configured"
+        if AIMode.ALWAYS in (mode, self.deps.policy.ai.mode):
+            return AIStatus.NOT_REQUESTED, None  # pending: the AI nodes set the outcome
+        br = state.get("blast_radius")
+        has_signal = (
+            bool(state.get("findings"))
+            or bool(state.get("dependency_changes"))
+            or bool(br and (br.stale_dependents or br.sensitive_files or br.dependents))
+        )
+        if not has_signal:
+            return AIStatus.SKIPPED, "low_signal"
+        return AIStatus.NOT_REQUESTED, None
 
     async def contextual_llm_analysis(self, state: AnalysisState) -> NodeResult:
-        return NodeResult(status=StepStatus.SKIPPED, message=f"{NOT_IMPLEMENTED} (planned in T8)")
+        llm = self.deps.llm
+        if llm is None:  # routing prevents this; keep the result honest anyway
+            return NodeResult(
+                update={"ai_status": AIStatus.SKIPPED, "ai_skip_reason": "not_configured"},
+                status=StepStatus.SKIPPED,
+                message="AI not configured",
+            )
+        ws, diff = state["workspace"], state["diff"]
+        br = state.get("blast_radius")
+        paths = {f.path for f in diff.files if f.status != "removed"}
+        if br:
+            paths |= {s.path for s in br.stale_dependents}
+        texts = {
+            p: text
+            for p in sorted(paths)[:_MAX_TEXT_FILES]
+            if (text := _read_text(ws.repo_dir, p, _MAX_TEXT_BYTES)) is not None
+        }
+        ctx = build_context(
+            pr=state["pr"],
+            diff=diff,
+            findings=state.get("findings", []),
+            dependency_changes=state.get("dependency_changes", []),
+            blast_radius=br,
+            texts=texts,
+            budget_tokens=self.deps.settings.llm_input_budget_tokens,
+        )
+        usage = TokenUsage()
+        try:
+            try:
+                raw, usage = await llm.generate_structured(SYSTEM_PROMPT, ctx.user, AIAnalysis)
+            except LLMSchemaError as exc:
+                first = exc.usage
+                retry_user = ctx.user + RETRY_SUFFIX.format(error=exc.message[:1500])
+                raw, usage = await llm.generate_structured(SYSTEM_PROMPT, retry_user, AIAnalysis)
+                usage = TokenUsage(
+                    input=(usage.input or 0) + (first.input or 0),
+                    output=(usage.output or 0) + (first.output or 0),
+                )
+        except LLMError as exc:
+            log.warning("llm_failed", code=exc.code)
+            return NodeResult(
+                update={
+                    "ai_status": AIStatus.FAILED,
+                    "ai_error": f"{exc.code}: {exc.message}"[:500],
+                },
+                status=StepStatus.FAILED,
+                message=f"AI call failed ({exc.code}); the verdict stays deterministic",
+            )
+        return NodeResult(
+            update={"ai_raw": raw, "ai_context": ctx, "ai_usage": usage},
+            message=f"{len(raw.insights)} insight(s) proposed by {llm.model}",
+        )
 
     async def validate_evidence(self, state: AnalysisState) -> NodeResult:
-        return NodeResult(status=StepStatus.SKIPPED, message=f"{NOT_IMPLEMENTED} (planned in T8)")
+        raw, ctx = state.get("ai_raw"), state.get("ai_context")
+        if raw is None or ctx is None or self.deps.llm is None:
+            return NodeResult(status=StepStatus.SKIPPED, message="No AI output to validate")
+        insights, rejected = validate(raw, ctx.validation)
+        assessment = apply_ai_escalation(state["assessment"], insights, self.deps.policy)
+        drivers = escalating_insights(insights) if assessment.ai_adjusted_verdict else []
+        result = AIResult(
+            model=self.deps.llm.model,
+            prompt_version=PROMPT_VERSION,
+            pr_intent_summary=raw.pr_intent_summary,
+            intent_alignment=raw.intent_alignment,
+            insights=insights,
+            recommended_actions=raw.recommended_actions,
+            uncertainty_notes=raw.uncertainty_notes,
+            rejected_claims=rejected,
+            escalated_to=assessment.ai_adjusted_verdict.value
+            if assessment.ai_adjusted_verdict
+            else None,
+            escalation_insight_ids=[i.id for i in drivers],
+            usage=state.get("ai_usage") or TokenUsage(),
+            context_truncated=ctx.truncated,
+        )
+        summary = build_summary(assessment, state.get("findings", []), state.get("diff"))
+        summary = summary.model_copy(update={"ai": raw.pr_intent_summary})
+        validated = len(insights) - rejected
+        return NodeResult(
+            update={
+                "assessment": assessment,
+                "summary": summary,
+                "ai_result": result,
+                "ai_status": AIStatus.SUCCEEDED,
+            },
+            message=f"{validated} insight(s) validated, {rejected} rejected"
+            + (f"; escalated to {result.escalated_to}" if result.escalated_to else ""),
+        )
 
     # --- Report ----------------------------------------------------------------------------
     async def generate_report(self, state: AnalysisState) -> NodeResult:

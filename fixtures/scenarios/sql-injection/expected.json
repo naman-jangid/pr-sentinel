@@ -1,0 +1,10 @@
+{
+  "expected_verdict": "HIGH_RISK",
+  "acceptable_verdicts": ["HIGH_RISK", "REVIEW_REQUIRED"],
+  "risky": true,
+  "expected_rules": ["finding.high_introduced"],
+  "expected_finding_rules": ["sentinel.python.sql-built-from-string"],
+  "must_not_rules": ["secret.introduced", "ci.dangerous_trigger"],
+  "rationale": "The PR regresses a parameterised query into string-built SQL fed by request input, a classic SQL injection that a reviewer must reject. The injection is introduced by this diff (not pre-existing).",
+  "category": "sast"
+}

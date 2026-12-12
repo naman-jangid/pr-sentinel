@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     # Optional integrations. Empty strings are treated as "not configured".
     gemini_api_key: SecretStr | None = None
     gemini_model: str | None = None
+    llm_input_budget_tokens: int = Field(default=32_000, ge=2_000, le=200_000)
+    llm_max_output_tokens: int = Field(default=4_096, ge=512, le=32_000)
+    llm_timeout_s: float = Field(default=90.0, ge=5, le=600)
     github_token: SecretStr | None = None
 
     ip_hash_salt: SecretStr = SecretStr(DEV_IP_HASH_SALT)

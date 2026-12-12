@@ -150,7 +150,7 @@ async def test_leaked_secret_demo_blocks(api: Any, stub_gitleaks: None, tmp_path
     assert report["assessment"]["coverage"]["level"] == "high"
     assert report["ai"] == {
         "status": "skipped",
-        "skip_reason": "not_implemented",
+        "skip_reason": "not_configured",
         **{k: v for k, v in report["ai"].items() if k not in ("status", "skip_reason")},
     }
     assert report["simulated"], "fixture disclosure must be present"
@@ -249,3 +249,113 @@ async def test_demo_scenarios_end_to_end(
             0.8384, abs=1e-4
         )
         assert report["analysis"]["risk_score"] == 45
+
+
+async def test_review_rescore_and_override(api: Any, stub_gitleaks: None) -> None:
+    app, client = api
+    body = (await client.post("/api/v1/demo/scenarios/leaked-secret/analyses")).json()
+    await app.state.runner.wait_idle()
+    url = f"/api/v1/analyses/{body['analysis_id']}/reviews"
+    token = {"X-Review-Token": body["review_token"]}
+    report = (await client.get(body["links"]["report"])).json()
+    assert report["verdict"]["final"] == "BLOCK"
+    secret_ids = [f["display_id"] for f in report["findings"] if f["category"] == "secret"]
+
+    fp = {"target": {"type": "finding", "finding_id": secret_ids[0]},
+          "decision": "false_positive", "reason": "Synthetic fixture value."}  # fmt: skip
+    assert (await client.post(url, json=fp)).status_code == 401
+    assert (
+        await client.post(url, json=fp, headers={"X-Review-Token": "rt_wrong"})
+    ).status_code == 401
+    blank = await client.post(url, json={**fp, "reason": "   "}, headers=token)
+    assert blank.status_code == 422
+    missing = {**fp, "target": {"type": "finding", "finding_id": "F99"}}
+    assert (await client.post(url, json=missing, headers=token)).status_code == 404
+
+    for fid in secret_ids:
+        res = await client.post(url, json={**fp, "target": {"type": "finding", "finding_id": fid}},
+                                headers=token)  # fmt: skip
+        assert res.status_code == 201, res.text
+        assert res.json()["finding_status"] == "false_positive"
+    after = (await client.get(body["links"]["report"])).json()
+    assert after["verdict"]["final"] != "BLOCK"
+    assert "secret.introduced" not in {t["rule_id"] for t in after["assessment"]["triggers"]}
+    assert [r["decision"] for r in after["reviews"]] == ["false_positive"] * len(secret_ids)
+    assert after["reviews"][0]["original_classification"] == "unreviewed"
+
+    override = {"target": {"type": "analysis"}, "decision": "override_verdict",
+                "new_verdict": "HIGH_RISK", "reason": "Rotate anyway; key shape is real."}  # fmt: skip
+    res = await client.post(url, json=override, headers=token)
+    assert res.status_code == 201 and res.json()["final_verdict"] == "HIGH_RISK"
+    final = (await client.get(body["links"]["report"])).json()
+    assert final["verdict"]["human_override"] == "HIGH_RISK"
+    assert final["human_override"]["reason"].startswith("Rotate")
+    bad = {**override, "new_verdict": None}
+    assert (await client.post(url, json=bad, headers=token)).status_code == 422
+
+
+class _StubLLM:
+    """TEST STUB provider: one verifiable insight and one fabricated citation."""
+
+    name = "stub"
+    model = "stub-model"
+
+    def __init__(self, fail: bool = False) -> None:
+        self.fail = fail
+        self.prompts: list[str] = []
+
+    async def generate_structured(self, system: str, user: str, schema: Any) -> Any:
+        from app.llm.provider import LLMError
+        from app.schemas.ai import TokenUsage
+
+        self.prompts.append(user)
+        if self.fail:
+            raise LLMError("http_error", "HTTP 503")
+        data = {
+            "pr_intent_summary": "Refactors formatting helpers.",
+            "intent_alignment": "aligned",
+            "insights": [
+                {"type": "missing_tests", "title": "New constant is untested",
+                 "explanation": "ELLIPSIS is added without a test.",
+                 "severity_suggestion": "medium", "confidence": "medium",
+                 "evidence": [{"file_path": "app/utils/formatting.py", "line_start": 3,
+                               "line_end": 3, "quote": 'ELLIPSIS = "..."'}]},
+                {"type": "security_impact", "title": "Invented problem",
+                 "explanation": "Fabricated citation.", "severity_suggestion": "high",
+                 "confidence": "high", "evidence": [{"finding_id": "F42"}]},
+            ],
+        }  # fmt: skip
+        return schema.model_validate(data), TokenUsage(input=100, output=50)
+
+
+async def test_ai_escalation_is_validated_and_capped(api: Any, stub_gitleaks: None) -> None:
+    app, client = api
+    stub = _StubLLM()
+    app.state.runner._deps.llm = stub
+    body = (await client.post("/api/v1/demo/scenarios/clean-refactor/analyses",
+                              json={"options": {"ai_mode": "always"}})).json()  # fmt: skip
+    await app.state.runner.wait_idle()
+    report = (await client.get(body["links"]["report"])).json()
+    ai = report["ai"]
+    assert ai["status"] == "succeeded", ai
+    assert [i["status"] for i in ai["result"]["insights"]] == ["validated", "rejected"]
+    assert (
+        ai["result"]["rejected_claims"] == 1 and ai["result"]["escalated_to"] == "REVIEW_REQUIRED"
+    )
+    assert report["verdict"] == {"final": "REVIEW_REQUIRED", "deterministic": "LOW_RISK",
+                                 "ai_adjusted": "REVIEW_REQUIRED", "human_override": None}  # fmt: skip
+    assert report["analysis"]["risk_score"] == 0  # AI never changes the score
+    assert "<untrusted_repository_content" in stub.prompts[0]
+    steps = {s["node"]: s["status"] for s in report["analysis"]["steps"]}
+    assert steps["contextual_llm_analysis"] == steps["validate_evidence"] == "succeeded"
+
+
+async def test_ai_failure_keeps_deterministic_verdict(api: Any, stub_gitleaks: None) -> None:
+    app, client = api
+    app.state.runner._deps.llm = _StubLLM(fail=True)
+    body = (await client.post("/api/v1/demo/scenarios/silent-breaker/analyses")).json()
+    await app.state.runner.wait_idle()
+    report = (await client.get(body["links"]["report"])).json()
+    assert report["analysis"]["status"] == "completed"
+    assert report["ai"]["status"] == "failed" and "http_error" in report["ai"]["error"]
+    assert report["verdict"]["final"] == "HIGH_RISK" and report["verdict"]["ai_adjusted"] is None

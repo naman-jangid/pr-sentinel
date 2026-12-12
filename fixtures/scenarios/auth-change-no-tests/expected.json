@@ -1,0 +1,10 @@
+{
+  "expected_verdict": "REVIEW_REQUIRED",
+  "acceptable_verdicts": ["REVIEW_REQUIRED", "HIGH_RISK"],
+  "risky": true,
+  "expected_rules": ["sensitive.untested"],
+  "expected_finding_rules": ["test_gap.untested_sensitive"],
+  "must_not_rules": ["secret.introduced", "scanner.tampering"],
+  "rationale": "Authentication session code changed semantically (TTL x30, refresh ignores expiry) with no test change. No scanner flags it, but a human reviewer should insist on tests and security review before merge.",
+  "category": "test_gap"
+}

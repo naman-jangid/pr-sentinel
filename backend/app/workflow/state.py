@@ -9,6 +9,8 @@ from typing import Annotated, Any, TypedDict
 from pydantic import BaseModel
 
 from app.ingestion.workspace import WorkspaceDirs
+from app.llm.context import LLMContext
+from app.schemas.ai import AIAnalysis, AIResult, TokenUsage
 from app.schemas.assessment import ReportSummary, RiskAssessment, RiskGroup
 from app.schemas.deps import DependencyChange, PackageMetadata, PackageSignal
 from app.schemas.enums import AIMode, AIStatus, SourceType
@@ -61,3 +63,8 @@ class AnalysisState(TypedDict, total=False):
     summary: ReportSummary
     ai_status: AIStatus
     ai_skip_reason: str | None
+    ai_error: str | None
+    ai_raw: AIAnalysis
+    ai_context: LLMContext
+    ai_usage: TokenUsage
+    ai_result: AIResult

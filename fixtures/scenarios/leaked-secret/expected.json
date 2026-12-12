@@ -1,0 +1,10 @@
+{
+  "expected_verdict": "BLOCK",
+  "acceptable_verdicts": ["BLOCK"],
+  "risky": true,
+  "expected_rules": ["secret.introduced"],
+  "expected_finding_rules": [],
+  "must_not_rules": [],
+  "rationale": "A credential-shaped secret is committed in application code. A reviewer must block until it is removed and rotated.",
+  "category": "secrets"
+}

@@ -1,0 +1,10 @@
+{
+  "expected_verdict": "LOW_RISK",
+  "acceptable_verdicts": ["LOW_RISK"],
+  "risky": false,
+  "expected_rules": [],
+  "expected_finding_rules": [],
+  "must_not_rules": ["secret.introduced", "interface.stale_dependents", "sensitive.untested"],
+  "rationale": "A behaviour-preserving refactor with its tests updated. No risk signal.",
+  "category": "benign"
+}

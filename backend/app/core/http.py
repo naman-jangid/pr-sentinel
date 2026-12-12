@@ -114,6 +114,34 @@ class SafeHttpClient:
                 raise OutboundRequestError("network_error", type(exc).__name__) from exc
         raise OutboundRequestError("too_many_redirects", "redirect limit exceeded")
 
+    async def post_json(
+        self, url: str, payload: Any, headers: Mapping[str, str] | None = None
+    ) -> tuple[Any, httpx.Headers]:
+        """POST JSON; redirects are refused (never re-send a body to another location)."""
+        current = validate_url(url, self._allowed)
+        try:
+            async with self._client.stream(
+                "POST", current, json=payload, headers=headers
+            ) as response:
+                if response.is_redirect:
+                    raise OutboundRequestError("unexpected_redirect", "POST was redirected")
+                body = await self._read_capped(response)
+                if response.status_code >= 400:
+                    raise OutboundRequestError(
+                        "http_error",
+                        f"HTTP {response.status_code}",
+                        status=response.status_code,
+                        headers=response.headers,
+                    )
+                try:
+                    return (json.loads(body) if body else None), response.headers
+                except ValueError as exc:
+                    raise OutboundRequestError("invalid_json", "response is not JSON") from exc
+        except httpx.TimeoutException as exc:
+            raise OutboundRequestError("timeout", "request timed out") from exc
+        except httpx.TransportError as exc:
+            raise OutboundRequestError("network_error", type(exc).__name__) from exc
+
     async def _read_capped(self, response: httpx.Response) -> bytes:
         declared = response.headers.get("content-length")
         if declared and declared.isdigit() and int(declared) > self._max_bytes:

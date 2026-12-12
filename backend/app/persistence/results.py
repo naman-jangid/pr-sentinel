@@ -92,4 +92,7 @@ async def save_results(db: Database, state: Any) -> None:
         analysis.final_verdict = assessment.final_verdict.value
         analysis.ai_status = state.get("ai_status", AIStatus.NOT_REQUESTED).value
         analysis.ai_skip_reason = state.get("ai_skip_reason")
+        analysis.ai_error = state.get("ai_error")
+        ai_result = state.get("ai_result")
+        analysis.ai_result = ai_result.model_dump(mode="json") if ai_result else None
         analysis.completed_at = datetime.now(UTC)

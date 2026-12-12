@@ -4,21 +4,27 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.schemas.assessment import ReportSummary, RiskAssessment
+from app.schemas.ai import AIResult
+from app.schemas.assessment import ReportSummary, RiskAssessment, RiskGroup
+from app.schemas.deps import DependencyChange
 from app.schemas.enums import (
     AIMode,
     AIStatus,
     AnalysisStatus,
     Completeness,
+    ReviewDecisionType,
+    ReviewStatus,
     SourceType,
     StepStatus,
     Verdict,
 )
 from app.schemas.findings import Finding, ScannerRun
 from app.schemas.pr import ChangedFile
+from app.schemas.repo import BlastRadius
 
 
 class AnalysisOptions(BaseModel):
@@ -99,7 +105,46 @@ class VerdictView(BaseModel):
 
 class AIView(BaseModel):
     status: AIStatus
-    skip_reason: str | None = None
+    skip_reason: str | None = None  # not_configured | disabled_by_request | low_signal | ...
+    error: str | None = None  # set when status == failed
+    result: AIResult | None = None
+
+
+class HumanOverrideView(BaseModel):
+    verdict: Verdict
+    reason: str
+
+
+class ReviewTarget(BaseModel):
+    type: Literal["finding", "analysis"]
+    finding_id: str | None = None  # display id ("F3") when type == finding
+
+
+class CreateReviewRequest(BaseModel):
+    target: ReviewTarget
+    decision: ReviewDecisionType
+    reason: str = Field(min_length=1, max_length=2000)
+    new_verdict: Verdict | None = None  # required for override_verdict
+    reviewer_label: str | None = Field(None, max_length=100)
+
+
+class ReviewView(BaseModel):
+    review_id: uuid.UUID
+    finding_id: str | None  # display id, None for analysis-level decisions
+    decision: ReviewDecisionType
+    new_verdict: Verdict | None = None
+    reason: str
+    reviewer_label: str | None = None
+    original_classification: str
+    updated_classification: str
+    created_at: datetime
+
+
+class CreateReviewResponse(BaseModel):
+    review: ReviewView
+    finding_status: ReviewStatus | None = None
+    risk_score: int
+    final_verdict: Verdict  # after re-scoring and any human override
 
 
 class ReportView(BaseModel):
@@ -112,6 +157,11 @@ class ReportView(BaseModel):
     changed_files: list[ChangedFile]
     limitations: list[str]
     ai: AIView
+    dependency_changes: list[DependencyChange] = Field(default_factory=list)
+    blast_radius: BlastRadius | None = None
+    risk_groups: list[RiskGroup] = Field(default_factory=list)
+    reviews: list[ReviewView] = Field(default_factory=list)
+    human_override: HumanOverrideView | None = None
     simulated: list[str] = Field(default_factory=list)  # fixture-only disclosures
     policy_hash: str | None = None
     engine_version: str

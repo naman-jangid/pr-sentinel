@@ -1,0 +1,10 @@
+{
+  "expected_verdict": "LOW_RISK",
+  "acceptable_verdicts": ["LOW_RISK"],
+  "risky": false,
+  "expected_rules": [],
+  "expected_finding_rules": [],
+  "must_not_rules": ["secret.introduced", "scanner.tampering", "ci.dangerous_trigger", "sensitive.untested", "supply_chain.suspicious"],
+  "rationale": "Markdown-only change with no executable content. A reviewer would approve it; the tool must not manufacture findings. LOW_RISK does not mean secure, only that this diff adds no risk signal.",
+  "category": "benign"
+}

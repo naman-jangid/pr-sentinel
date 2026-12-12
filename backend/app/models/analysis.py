@@ -78,6 +78,8 @@ class Analysis(Base):
     ai_mode: Mapped[str] = mapped_column(String(16), default=AIMode.AUTO.value)
     ai_status: Mapped[str] = mapped_column(String(16), default=AIStatus.NOT_REQUESTED.value)
     ai_skip_reason: Mapped[str | None] = mapped_column(String(64))
+    ai_result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    ai_error: Mapped[str | None] = mapped_column(Text)
 
     risk_score: Mapped[float | None] = mapped_column(Float)
     deterministic_verdict: Mapped[str | None] = mapped_column(String(24))

@@ -1,0 +1,16 @@
+{
+  "key": "benign-dependency-bump",
+  "title": "Routine patch dependency bump",
+  "description": "A patch bump of an established, well-maintained (invented) npm package.",
+  "demo": false,
+  "pr": {
+    "title": "Bump calendar-fmt-kit to 2.4.2",
+    "body": "Patch release, bug fixes only.",
+    "author": "fixture-author",
+    "base_ref": "main",
+    "head_ref": "deps/calendar-fmt-kit-2.4.2"
+  },
+  "simulated": [
+    "The whole repository is synthetic and exists only as an evaluation fixture. Nothing in it is executed, built or installed by PR Sentinel.", "calendar-fmt-kit is an invented package name; its registry metadata (8 years of history, 5 maintainers, repository URL, no install scripts) comes from registry.json, not npm."
+  ]
+}

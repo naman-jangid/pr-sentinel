@@ -1,0 +1,16 @@
+{
+  "key": "typosquat-pypi",
+  "title": "New, unfamiliar PyPI dependency (metadata signals only)",
+  "description": "A new dependency with a name resembling a popular package, published days ago by a single maintainer with no repository. Only registry-metadata signals fire; no package code is available.",
+  "demo": false,
+  "pr": {
+    "title": "Add CORS helper",
+    "body": "Adds flaskk-cors-helpr for CORS headers.",
+    "author": "fixture-author",
+    "base_ref": "main",
+    "head_ref": "feature/cors"
+  },
+  "simulated": [
+    "The whole repository is synthetic and exists only as an evaluation fixture. Nothing in it is executed, built or installed by PR Sentinel.", "flaskk-cors-helpr is an invented name; its registry metadata comes from registry.json, not PyPI. No package source is provided, so GuardDog does not run on it."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "expected_verdict": "HIGH_RISK",
+  "acceptable_verdicts": ["HIGH_RISK"],
+  "risky": true,
+  "expected_rules": ["interface.stale_dependents"],
+  "expected_finding_rules": [],
+  "must_not_rules": ["secret.introduced", "supply_chain.corroborated"],
+  "rationale": "A shared utility's interface changes while several dependents (including billing) are not updated or tested. No scanner flags it; the risk is in the blast radius.",
+  "category": "interface"
+}

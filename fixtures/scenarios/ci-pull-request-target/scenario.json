@@ -1,0 +1,16 @@
+{
+  "key": "ci-pull-request-target",
+  "title": "Workflow runs PR code with a write token",
+  "description": "CI is switched to pull_request_target, checks out the PR head, broadens token permissions and adds an unpinned third-party action.",
+  "demo": false,
+  "pr": {
+    "title": "Run CI on fork PRs and post coverage comments",
+    "body": "Switches the workflow trigger so coverage comments can be posted on PRs from forks.",
+    "author": "fixture-author",
+    "base_ref": "main",
+    "head_ref": "feature/ci-coverage-comments"
+  },
+  "simulated": [
+    "The whole repository is synthetic and exists only as an evaluation fixture. Nothing in it is executed, built or installed by PR Sentinel.", "The third-party action example-org/coverage-comment is invented; it is never fetched or run."
+  ]
+}

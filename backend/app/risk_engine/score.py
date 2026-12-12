@@ -18,6 +18,7 @@ from app.schemas.assessment import (
     PackageRisk,
     RiskAssessment,
     RuleTrigger,
+    ScoringContext,
 )
 from app.schemas.deps import PackageSignal
 from app.schemas.enums import (
@@ -567,4 +568,9 @@ def assess(data: ScoringInput, policy: Policy) -> RiskAssessment:
         packages=packages,
         deterministic_verdict=verdict,
         final_verdict=verdict,
+        context=ScoringContext(
+            capabilities=sorted(data.capabilities),
+            not_analysed=list(data.not_analysed),
+            coverage_notes=list(data.coverage_notes),
+        ),
     )

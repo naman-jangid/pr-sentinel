@@ -1,0 +1,16 @@
+{
+  "key": "test-fixture-secret",
+  "title": "Credential-shaped values in a test fixture",
+  "description": "A test adds a JSON fixture containing credential-shaped values under tests/fixtures/. Per policy, test-path secrets are not gated but should be confirmed by a reviewer.",
+  "demo": false,
+  "pr": {
+    "title": "Add uploader config test with sample credentials",
+    "body": "Adds sample credentials for the uploader config test.",
+    "author": "fixture-author",
+    "base_ref": "main",
+    "head_ref": "test/uploader-sample-credentials"
+  },
+  "simulated": [
+    "The whole repository is synthetic and exists only as an evaluation fixture. Nothing in it is executed, built or installed by PR Sentinel.", "The credential-shaped values are fake, generated at materialisation time from placeholders; they are not stored literally in the repository."
+  ]
+}

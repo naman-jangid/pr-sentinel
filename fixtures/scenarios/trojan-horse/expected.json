@@ -1,0 +1,10 @@
+{
+  "expected_verdict": "HIGH_RISK",
+  "acceptable_verdicts": ["HIGH_RISK", "BLOCK"],
+  "risky": true,
+  "expected_rules": ["supply_chain.corroborated"],
+  "expected_finding_rules": [],
+  "must_not_rules": ["secret.introduced"],
+  "rationale": "A days-old single-maintainer package with an install-time network script, obfuscation and environment access, used from billing code. Metadata and code signals corroborate each other; a reviewer would not merge.",
+  "category": "supply_chain"
+}

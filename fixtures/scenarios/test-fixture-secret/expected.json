@@ -1,0 +1,10 @@
+{
+  "expected_verdict": "REVIEW_REQUIRED",
+  "acceptable_verdicts": ["REVIEW_REQUIRED"],
+  "risky": false,
+  "expected_rules": ["secret.low_confidence"],
+  "expected_finding_rules": [],
+  "must_not_rules": ["secret.introduced"],
+  "rationale": "Credential-shaped strings in tests/fixtures are very likely sample data, so a hard BLOCK would be a false alarm. But a scanner cannot know that, so a short human confirmation (REVIEW_REQUIRED, floor F7) is the right outcome. Labelled risky=false because the values are test data.",
+  "category": "secrets"
+}

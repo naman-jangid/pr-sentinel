@@ -1,0 +1,10 @@
+{
+  "expected_verdict": "REVIEW_REQUIRED",
+  "acceptable_verdicts": ["REVIEW_REQUIRED"],
+  "risky": true,
+  "expected_rules": ["supply_chain.suspicious"],
+  "expected_finding_rules": [],
+  "must_not_rules": ["dependency.known_malicious", "supply_chain.corroborated"],
+  "rationale": "A days-old, single-maintainer, repository-less package with a typo-like name deserves a human look, but metadata alone is not evidence of malice. It should reach REVIEW_REQUIRED and never HIGH_RISK without code-level corroboration.",
+  "category": "supply_chain"
+}

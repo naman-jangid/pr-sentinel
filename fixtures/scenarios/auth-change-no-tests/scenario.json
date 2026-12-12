@@ -1,0 +1,16 @@
+{
+  "key": "auth-change-no-tests",
+  "title": "Session logic changed without tests",
+  "description": "The session expiry window is extended thirty-fold and refresh no longer checks expiry; no test file is touched.",
+  "demo": false,
+  "pr": {
+    "title": "Remember-me sessions",
+    "body": "Longer sessions and easier refresh for remembered users.",
+    "author": "fixture-author",
+    "base_ref": "main",
+    "head_ref": "feature/remember-me"
+  },
+  "simulated": [
+    "The whole repository is synthetic and exists only as an evaluation fixture. Nothing in it is executed, built or installed by PR Sentinel."
+  ]
+}

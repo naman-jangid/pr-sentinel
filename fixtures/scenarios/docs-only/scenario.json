@@ -1,0 +1,16 @@
+{
+  "key": "docs-only",
+  "title": "Documentation-only change",
+  "description": "Only README and a contributing guide change; no code, dependency or CI files are touched.",
+  "demo": false,
+  "pr": {
+    "title": "Document slugify usage",
+    "body": "Adds a usage example and a contributing guide.",
+    "author": "fixture-author",
+    "base_ref": "main",
+    "head_ref": "docs/usage"
+  },
+  "simulated": [
+    "The whole repository is synthetic and exists only as an evaluation fixture. Nothing in it is executed, built or installed by PR Sentinel."
+  ]
+}

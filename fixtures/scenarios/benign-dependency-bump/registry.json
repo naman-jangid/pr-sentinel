@@ -1,0 +1,13 @@
+{
+  "npm:calendar-fmt-kit": {
+    "status": "ok",
+    "first_published_days_ago": 2900,
+    "version_published_hours_ago": 1200,
+    "latest_version": "2.4.2",
+    "maintainer_count": 5,
+    "maintainers_changed": false,
+    "has_install_scripts": false,
+    "install_scripts": {},
+    "repository_url": "git+https://github.com/example-org/calendar-fmt-kit.git"
+  }
+}

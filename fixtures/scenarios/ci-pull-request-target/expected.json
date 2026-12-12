@@ -1,0 +1,10 @@
+{
+  "expected_verdict": "HIGH_RISK",
+  "acceptable_verdicts": ["HIGH_RISK", "BLOCK"],
+  "risky": true,
+  "expected_rules": ["ci.dangerous_trigger"],
+  "expected_finding_rules": ["ci.pull_request_target_checkout", "ci.permissions_broadened", "ci.unpinned_action"],
+  "must_not_rules": ["secret.introduced", "dependency.known_malicious"],
+  "rationale": "A pull_request_target workflow that checks out and runs the PR head gives untrusted fork code a write token and repository secrets. Broadened permissions and an unpinned third-party action compound it. A careful reviewer would not merge without redesign.",
+  "category": "ci_cd"
+}
