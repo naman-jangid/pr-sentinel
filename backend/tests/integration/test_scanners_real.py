@@ -17,11 +17,14 @@ from tests.conftest import make_settings
 
 pytestmark = pytest.mark.scanners
 REPO_FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "scenarios"
+# Read at import: the autouse env-isolation fixture clears Settings variables before each test.
+IMAGE_RULES_DIR = os.environ.get("SEMGREP_RULES_DIR")
+NETWORK_TESTS = bool(os.environ.get("PRS_NETWORK_TESTS"))
 
 
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
-    rules = os.environ.get("SEMGREP_RULES_DIR")
+    rules = IMAGE_RULES_DIR
     return make_settings(workspace_root=tmp_path / "ws", fixtures_root=REPO_FIXTURES,
                          semgrep_rules_dir=rules)  # fmt: skip
 
@@ -53,7 +56,7 @@ async def test_guarddog_flags_synthetic_package(tmp_path: Path) -> None:
     assert {"obfuscation", "env_read_and_network_send"} <= ids
 
 
-@pytest.mark.skipif(not os.environ.get("PRS_NETWORK_TESTS"), reason="OSV-Scanner needs api.osv.dev")
+@pytest.mark.skipif(not NETWORK_TESTS, reason="OSV-Scanner needs api.osv.dev")
 async def test_osv_scans_trojan_horse_lockfile(settings: Settings) -> None:
     dirs, workspace, diff = await _workspace(settings, "trojan-horse")
     try:

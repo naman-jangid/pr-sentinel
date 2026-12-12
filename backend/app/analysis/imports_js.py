@@ -66,7 +66,7 @@ def extract_specifiers(text: str) -> list[str]:
 def parse_tsconfig(path: str, text: str) -> TsConfig | None:
     try:
         data = json.loads(re.sub(r",(\s*[}\]])", r"\1", strip_comments(text)))
-    except (ValueError, RecursionError):
+    except ValueError, RecursionError:
         return None
     if not isinstance(data, dict):
         return None

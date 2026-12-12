@@ -36,3 +36,9 @@ def test_analysis_listing_default_depends_on_env(
 def test_secrets_are_not_exposed_in_repr() -> None:
     settings = make_settings(gemini_api_key="super-secret-value")
     assert "super-secret-value" not in repr(settings)
+
+
+def test_inline_comment_values_are_unset() -> None:
+    # Docker Compose turns "GEMINI_MODEL=   # note" into the value "# note".
+    settings = make_settings(gemini_api_key="k", gemini_model="# e.g. a model id")
+    assert settings.gemini_model is None and not settings.gemini_configured

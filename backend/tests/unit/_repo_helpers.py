@@ -6,12 +6,13 @@ from pathlib import Path
 
 from app.analysis.sensitive_paths import load_categories
 from app.ingestion.classify import is_test_path
+from app.rules import RULES_DIR
 from app.schemas.pr import ChangedFile
 from app.schemas.repo import SensitiveCategory, SourceFile
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 FIXTURES = REPO_ROOT / "fixtures" / "scenarios"
-RULES = REPO_ROOT / "backend" / "app" / "rules" / "sensitive_paths.yaml"
+RULES = RULES_DIR / "sensitive_paths.yaml"  # works in the repo and in the image (/app)
 
 
 def categories() -> list[SensitiveCategory]:

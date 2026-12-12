@@ -89,7 +89,7 @@ def extract_imports(path: str, text: str, index: PythonIndex) -> tuple[list[str]
     """Return (targets, parsed_ok). Targets are repo file paths or `pkg:pypi:<name>` nodes."""
     try:
         tree = ast.parse(text, filename=path)
-    except (SyntaxError, ValueError, RecursionError, MemoryError):
+    except SyntaxError, ValueError, RecursionError, MemoryError:
         return [], False
 
     targets: set[str] = set()

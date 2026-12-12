@@ -137,7 +137,7 @@ def parse_report(data: Any, root: Path) -> list[Vuln]:
                 score_raw = group.get("max_severity")
                 try:
                     score = float(score_raw) if score_raw not in (None, "") else None
-                except (TypeError, ValueError):
+                except TypeError, ValueError:
                     score = None
                 db_sev = (details.get("database_specific") or {}).get("severity")
                 out.append(

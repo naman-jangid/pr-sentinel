@@ -34,7 +34,7 @@ Status: Phase 0 design, scoped for the MVP milestone (Wednesday 2026-12-16). Req
 | Service | Image | Ports | Secrets |
 |---|---|---|---|
 | `db` | `postgres:16-alpine` | 5432 (localhost only) | `POSTGRES_PASSWORD` |
-| `backend` | `backend/Dockerfile` — Python 3.12 slim + uv + pinned scanners, non-root | 8000 | `DATABASE_URL`, `GEMINI_API_KEY` (optional), `GITHUB_TOKEN` (optional) |
+| `backend` | `backend/Dockerfile` — Python 3.15 slim (trixie) + uv 0.13.15 + pinned scanners on a uv-managed CPython 3.13, non-root | 8000 | `DATABASE_URL`, `GEMINI_API_KEY` (optional), `GITHUB_TOKEN` (optional) |
 | `frontend` | `frontend/Dockerfile` (or `pnpm dev` locally) | 3000 | none |
 
 ## 3. Request lifecycle
@@ -291,6 +291,6 @@ categories:
 | D9 | Policy and rules are server-side only; repository-supplied scanner config is ignored | Honour `.semgrepignore` etc. | A PR must not be able to silence its own analysis | Allowing base-branch config is a possible future feature |
 | D10 | Python `ast` + regex JS/TS import extraction | tree-sitter now | Fast to build; Python is exact; JS/TS imports are regular enough. Upgrade path is isolated to `analysis/imports_js.py` + `symbols.py` | Accuracy limits show up in evaluation |
 | D11 | Introduced vs pre-existing: diff-hunk intersection (Semgrep), commit range (Gitleaks), base/head lockfile diff (OSV) | Double Semgrep runs on base and head | One scan per tool; standard PR-bot approach. Known edge: a finding whose trigger moved without a line change is reported `pre_existing` | Evaluation shows misclassification |
-| D12 | Python 3.12 (via uv) and Node 24 LTS | Host Python 3.14 | Scanner and library compatibility | — |
+| D12 | App on Python 3.15 (via uv 0.13); Semgrep and GuardDog as isolated uv tools on a uv-managed, checksum-verified CPython 3.13; Node 24 LTS. Revised 2026-12-13 (was 3.12) | One interpreter for everything; compiling yara-python from source | Latest stable runtime for the app. GuardDog's `yara-python` ships wheels only up to CPython 3.13, so the scanners keep a tested interpreter without a compiler in the image | yara-python publishes cp314+/cp315 wheels |
 | D13 | Gemini via its REST API through `SafeHttpClient`, not the `google-genai` SDK (T8) | `google-genai` SDK | Keeps the non-negotiable rule that all outbound HTTP goes through the host allowlist; no new dependency; one endpoint is all the MVP needs | A second provider or streaming is needed |
 | D14 | Evaluation runs in-process in the backend container (`make eval`), not through the HTTP API | Driving the running API | Same real scanners and workflow, no per-IP quota, no startup-recovery side effects | Evaluation needs to run against a remote deployment |

@@ -21,6 +21,13 @@ TEST_DATABASE_URL = os.environ.get(
 UNREACHABLE_DATABASE_URL = "postgresql+asyncpg://nobody:nothing@127.0.0.1:1/none"
 
 
+@pytest.fixture(autouse=True)
+def _isolated_settings_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Settings in tests never read the developer's or container's environment (.env via compose)."""
+    for name in Settings.model_fields:
+        monkeypatch.delenv(name.upper(), raising=False)
+
+
 def make_settings(**overrides: object) -> Settings:
     base: dict[str, object] = {
         "app_env": "test",

@@ -38,7 +38,7 @@ The LLM never decides the verdict. `LOW_RISK` never means "secure".
 
 ## Code conventions
 
-**Python 3.12, managed with `uv`.**
+**Python 3.15 (app), managed with `uv`.** The Python scanners run on their own CPython 3.13 inside the image (decision D12).
 - Ruff for lint and format; mypy runs strict on `schemas`, `analysis`, `risk_engine` and `llm`.
 - Use async I/O. Subprocesses only go through `scanners/runner.py`; HTTP only goes through `core/http.py`.
 - Module import rules are in `docs/architecture.md` §4.

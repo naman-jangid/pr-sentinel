@@ -118,7 +118,7 @@ def _read_text(root: Path, rel: str, max_bytes: int) -> str | None:
         if not path.is_file() or path.is_symlink() or path.stat().st_size > max_bytes:
             return None
         return path.read_text(encoding="utf-8", errors="replace")
-    except (OSError, UnsafePathError):
+    except OSError, UnsafePathError:
         return None
 
 

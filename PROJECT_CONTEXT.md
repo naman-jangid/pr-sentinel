@@ -2,7 +2,7 @@
 
 > A concise hand-off file for switching between Claude Code, Cursor and other agents. Keep it current: update it at the end of every task.
 
-**Last updated:** 2026-12-12 (late) — T1–T11 implemented; all local commits, nothing pushed
+**Last updated:** 2026-12-13 — runtime upgrade (Python 3.15.3, uv 0.13.15) on top of T1–T11; all local commits, nothing pushed
 **Milestone:** working, demonstrable MVP by **Wednesday 2026-12-16**
 
 ## Vision
@@ -37,7 +37,7 @@ PR Sentinel is a pre-merge risk intelligence platform. It correlates security sc
 | D9 | Server-side policy only |
 | D10 | Python `ast` + regex JS/TS imports |
 | D11 | Diff-hunk intersection for introduced vs pre-existing |
-| D12 | Python 3.12 / Node 24 |
+| D12 | App on Python 3.15 (latest stable); Python scanners on an isolated CPython 3.13; Node 24 LTS |
 | D13 | Gemini via REST through `SafeHttpClient` (no `google-genai` SDK) |
 | D14 | `make eval` runs in-process in the backend container |
 
@@ -102,6 +102,14 @@ The MVP is functionally complete: `make up` → http://localhost:3000.
 2. The GitHub Actions CI workflow. It is written but never pushed, because there is no remote by the user's decision.
 
 ## Known issues / notes
+
+- **Versions (checked 2026-12-13).** All direct Python libraries are on their latest releases (FastAPI 0.168.0 among them), and so are all four scanners (Semgrep 1.189.0, Gitleaks 8.30.1, OSV-Scanner 2.7.1, GuardDog 3.2.0). The app runs on Python 3.15.3 with uv 0.13.15. Semgrep and GuardDog run on an isolated, uv-managed CPython 3.13.18, because GuardDog's `yara-python` has wheels only up to cp313 (D12). Deliberately not upgraded yet:
+  - Node 24 → 26 LTS
+  - Postgres 16 → 18/19 (a major version needs a dump/restore or a volume reset)
+  - TypeScript 5.9 → 7.0 (new native compiler; Next 16 compatibility unverified)
+- **Host Python tooling.** The host's uv 0.11.20 cannot install CPython 3.15.3; it falls back to a cached 3.15.0 *beta*, on which mypy segfaults. Fix: `brew upgrade uv && uv python install 3.15`. The container (3.15.3) is fully green.
+- **GuardDog makes outbound calls.** It contacts `packages.ecosyste.ms` to fetch popular-package lists for its typosquatting check, and was rate-limited (429) during an image build. Scanner subprocess traffic does not pass through `SafeHttpClient`; this is part of the D3 residual risk and is in scope for the post-MVP egress allowlist.
+- **Env-file inline comments (fixed 2026-12-13).** Docker Compose read `GEMINI_MODEL=   # note` as the value `# note`, which would have broken Gemini as soon as a key was set. The comment now sits on its own line, and config treats `#…` values as unset.
 
 - **Semgrep rules licence:** community rules are vendored from semgrep-rules at a pinned commit, sha256-verified at image build, under the Semgrep Rules License (internal use OK). Review the licence before any hosted or commercial use.
 - **GuardDog and read-only mounts:** GuardDog silently finds nothing on read-only bind mounts (its sandbox cannot read them). The adapter therefore always copies the package into the workspace first.

@@ -100,7 +100,7 @@ def _added_lines(diff: DiffSummary, path: str) -> set[int]:
 def _snippet(repo_dir: Path, path: str, start: int, end: int) -> str | None:
     try:
         lines = safe_join(repo_dir, path).read_text(encoding="utf-8", errors="replace").splitlines()
-    except (OSError, UnsafePathError):
+    except OSError, UnsafePathError:
         return None
     chunk = lines[max(0, start - 1) : min(len(lines), max(end, start), start + 4)]
     return "\n".join(chunk)[:500] or None

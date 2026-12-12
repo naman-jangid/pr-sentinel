@@ -2,7 +2,7 @@
 # PR Sentinel backend: FastAPI + analysis engine + pinned security scanners.
 # Scanners run as restricted subprocesses (see docs/architecture.md decision D3).
 
-FROM python:3.12-slim-bookworm
+FROM python:3.15-slim-trixie
 
 ARG TARGETARCH
 ARG GITLEAKS_VERSION=8.30.1
@@ -13,6 +13,9 @@ ARG OSV_SCANNER_SHA256_AMD64=fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac20264
 ARG OSV_SCANNER_SHA256_ARM64=983d22fbad9724514e3fcc6acc83b5fa64c5ffa6b0d9f510028f22c1b223ff81
 ARG SEMGREP_VERSION=1.189.0
 ARG GUARDDOG_VERSION=3.2.0
+# Interpreter for the Python scanners, separate from the app's Python: GuardDog depends on
+# yara-python, which ships wheels only up to CPython 3.13 (checked 2026-12-13).
+ARG SCANNER_PYTHON=3.13.18
 # Semgrep community rules (Semgrep Rules License v1.0: internal use; review before hosting).
 ARG SEMGREP_RULES_COMMIT=8eb1ac1eaf0926a8b0434a68552f74edcda40db4
 ARG SEMGREP_RULES_SHA256=8ed3ded7ad8380329d56ac54885f25654b08bf70db3027523c14d8dc7fcfd8c2
@@ -25,6 +28,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
     UV_TOOL_DIR=/opt/uv-tools \
     UV_TOOL_BIN_DIR=/usr/local/bin \
+    UV_PYTHON_INSTALL_DIR=/opt/uv-python \
     SEMGREP_SEND_METRICS=off \
     SEMGREP_ENABLE_VERSION_CHECK=0
 
@@ -32,7 +36,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends git ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /uvx /usr/local/bin/
+COPY --from=ghcr.io/astral-sh/uv:0.13.15 /uv /uvx /usr/local/bin/
 
 # --- Go scanners: pinned versions, SHA-256 verified per architecture -------------------------
 RUN set -eux; \
@@ -52,8 +56,11 @@ RUN set -eux; \
     rm -rf /tmp/*
 
 # --- Python scanners: isolated tool environments, pinned versions -----------------------------
-RUN uv tool install "semgrep==${SEMGREP_VERSION}" \
-    && uv tool install "guarddog==${GUARDDOG_VERSION}" \
+# The scanner interpreter is a uv-managed CPython build, checksum-verified by uv; downloads are
+# allowed for this step only (UV_PYTHON_DOWNLOADS stays "never" for everything else).
+RUN UV_PYTHON_DOWNLOADS=manual uv python install "${SCANNER_PYTHON}" \
+    && uv tool install --python "${SCANNER_PYTHON}" "semgrep==${SEMGREP_VERSION}" \
+    && uv tool install --python "${SCANNER_PYTHON}" "guarddog==${GUARDDOG_VERSION}" \
     && semgrep --version && guarddog --version && gitleaks version && osv-scanner --version
 
 # --- Semgrep rules: vendored at build time from a pinned commit; never fetched at runtime ---

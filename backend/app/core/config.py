@@ -52,7 +52,8 @@ class Settings(BaseSettings):
     @field_validator("gemini_api_key", "github_token", "gemini_model", mode="before")
     @classmethod
     def _empty_to_none(cls, value: object) -> object:
-        if isinstance(value, str) and not value.strip():
+        # "KEY=   # comment" in an env file reaches us as "# comment" via Docker Compose.
+        if isinstance(value, str) and (not value.strip() or value.strip().startswith("#")):
             return None
         return value
 

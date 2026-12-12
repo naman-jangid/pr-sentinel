@@ -37,7 +37,7 @@ def extract_python_symbols(text: str) -> SymbolTable | None:
     """Public top-level symbols. Returns None when the source does not parse."""
     try:
         tree = ast.parse(text)
-    except (SyntaxError, ValueError, RecursionError, MemoryError):
+    except SyntaxError, ValueError, RecursionError, MemoryError:
         return None
     table: SymbolTable = {}
     for node in tree.body:
