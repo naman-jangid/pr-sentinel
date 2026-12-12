@@ -1,0 +1,16 @@
+{
+  "key": "leaked-secret",
+  "title": "Leaked cloud credentials",
+  "description": "A feature PR hardcodes AWS-format credentials in application settings.",
+  "demo": true,
+  "pr": {
+    "title": "Enable nightly report export to S3",
+    "body": "Adds the nightly export job configuration so finance reports are uploaded to the reports bucket.",
+    "author": "fixture-author",
+    "base_ref": "main",
+    "head_ref": "feature/nightly-export"
+  },
+  "simulated": [
+    "The AWS-format credentials are synthetic values generated when the fixture is materialised. They are not real keys."
+  ]
+}
