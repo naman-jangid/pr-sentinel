@@ -1,3 +1,4 @@
+import { FindingLinks } from "@/components/report/finding-nav";
 import type { ReportSummary } from "@/types/api";
 
 export function SummarySection({ summary }: { summary: ReportSummary }) {
@@ -6,11 +7,13 @@ export function SummarySection({ summary }: { summary: ReportSummary }) {
       <h2 id="summary-h" className="text-lg font-semibold">
         Summary
       </h2>
-      <p className="whitespace-pre-wrap text-sm">{summary.deterministic}</p>
+      <p className="text-sm whitespace-pre-wrap">{summary.deterministic}</p>
       {summary.ai ? (
-        <div className="space-y-1 rounded-lg border border-dashed p-3">
-          <p className="text-xs font-medium text-muted-foreground">AI summary (validated)</p>
-          <p className="whitespace-pre-wrap text-sm">{summary.ai}</p>
+        <div className="space-y-1 rounded-lg border border-dashed border-violet-400 p-3">
+          <p className="text-xs font-medium text-muted-foreground">
+            AI summary (hypothesis; citations validated)
+          </p>
+          <p className="text-sm whitespace-pre-wrap">{summary.ai}</p>
         </div>
       ) : null}
       {summary.recommended_actions.length > 0 ? (
@@ -19,10 +22,7 @@ export function SummarySection({ summary }: { summary: ReportSummary }) {
           <ul className="list-disc space-y-1 pl-5 text-sm">
             {summary.recommended_actions.map((a, i) => (
               <li key={i}>
-                {a.text}
-                {a.finding_ids.length > 0 ? (
-                  <span className="text-xs text-muted-foreground"> ({a.finding_ids.join(", ")})</span>
-                ) : null}
+                {a.text} <FindingLinks ids={a.finding_ids} />
               </li>
             ))}
           </ul>

@@ -180,7 +180,7 @@ class Finding(Base):
     introduced: Mapped[str] = mapped_column(String(16), default=Introduced.UNKNOWN.value)
     evidence: Mapped[list[Any]] = mapped_column(JSONB, default=list)
     remediation: Mapped[str | None] = mapped_column(Text)
-    risk_group_ids: Mapped[list[uuid.UUID]] = mapped_column(ARRAY(UUID(as_uuid=True)), default=list)
+    risk_group_ids: Mapped[list[str]] = mapped_column(ARRAY(String(16)), default=list)
     review_status: Mapped[str] = mapped_column(String(24), default=ReviewStatus.UNREVIEWED.value)
     ai_validation: Mapped[str | None] = mapped_column(String(16))
     signal_weight: Mapped[float | None] = mapped_column(Float)

@@ -2,7 +2,7 @@
 
 > A concise hand-off file for switching between Claude Code, Cursor and other agents. Keep it current: update it at the end of every task.
 
-**Last updated:** 2026-12-12 — T1–T4 complete (ingestion, Slice 1 pipeline, thin UI)
+**Last updated:** 2026-12-12 (late) — T1–T11 implemented; all local commits, nothing pushed
 **Milestone:** working, demonstrable MVP by **Wednesday 2026-12-16**
 
 ## Vision
@@ -38,6 +38,8 @@ PR Sentinel is a pre-merge risk intelligence platform. It correlates security sc
 | D10 | Python `ast` + regex JS/TS imports |
 | D11 | Diff-hunk intersection for introduced vs pre-existing |
 | D12 | Python 3.12 / Node 24 |
+| D13 | Gemini via REST through `SafeHttpClient` (no `google-genai` SDK) |
+| D14 | `make eval` runs in-process in the backend container |
 
 ## Completed
 
@@ -73,6 +75,11 @@ PR Sentinel is a pre-merge risk intelligence platform. It correlates security sc
   - API: `POST /analyses`, `GET /analyses/{id}`, `GET /analyses/{id}/report`, `GET /analyses` (local only), `GET /demo/scenarios`, `POST /demo/scenarios/{key}/analyses`, `GET /policies/active`; hashed `rt_` review token; per-IP-hash hourly quota (429); queue cap (503).
   - `scripts/demo.py`, plus `make demo-secret` and `make demo-all`.
 - **T4 Thin UI (2026-12-12, parallel agent):** RHF+Zod submit form, demo cards, `/analyses/[id]` with polling progress and a minimal report (verdict, score/dimensions, triggers, summary, findings, scanner runs, coverage, limitations, synthetic disclosure). Font fallback fixed. 27 frontend tests.
+- **T5–T7 (2026-12-12, commit 0f3a7c2):** Semgrep (vendored pinned rules + custom `sentinel.*` rules, language-subset packs, `--disable-nosem`, repo ignores ignored), OSV base/head diff, GuardDog on added packages, registry metadata (npm/PyPI, fixture-simulated for demos), dependency diff, heuristics (tampering, CI, infra, size), import graph/blast radius (T6 agent), correlation + risk groups, full scoring (D1–D6, G1–G3, F1–F8, coverage). Worked examples A/B/C reproduced exactly in `tests/unit/test_worked_examples.py`. Scanner parsers tested on outputs captured from the real tools.
+- **T8 + reviews + T10a (commit 642fcc7):** `llm/` (provider protocol, Gemini REST adapter, prompts v2026-12-13.1, budgeted context with untrusted framing, evidence validator), capped escalation in `risk_engine/escalation.py`, AI routing, `services/reviews.py` + `POST /analyses/{id}/reviews`. 8 new labelled fixtures (T10a agent).
+- **T9 (parallel agent):** full report UI, finding sheet with review forms, `/settings` policy page. 52 frontend tests. The review round-trip was verified live in the browser: accepting the stale-dependents risk re-scored silent-breaker from HIGH_RISK to LOW_RISK.
+- **T10b:** `backend/evaluation/` (metrics, run, publish), `make eval`, `docs/evaluation.md`.
+- **T11:** README rewritten, `.github/workflows/ci.yml` (backend, frontend and scanner-image jobs; first-party actions only).
 - **Verified (real runs, 2026-12-12):**
   - `make lint` ✅
   - backend 104 tests passed, incl. DB and API end-to-end with a stubbed Gitleaks binary; frontend 27 passed
@@ -83,14 +90,32 @@ PR Sentinel is a pre-merge risk intelligence platform. It correlates security sc
 
 ## Current status
 
-Slice 1 works end to end: `make up` → http://localhost:3000. Submitting a public PR or running the leaked-secret demo goes through the real pipeline. Only Gitleaks runs today, so every real PR comes back at least REVIEW_REQUIRED (coverage rule) until T5/T6 land.
+The MVP is functionally complete: `make up` → http://localhost:3000.
+- **Pipeline:** every node is real. Semgrep, Gitleaks, OSV-Scanner, GuardDog, registry metadata, dependency diff, import graph and blast radius, heuristics, correlation, full scoring, AI routing, and Gemini with evidence validation.
+- **Reviews:** `POST /analyses/{id}/reviews`. Finding decisions and verdict overrides re-score the stored findings.
+- **UI:** full report: why this verdict, dimensions, findings with a deep-linked sheet, dependencies, blast radius, AI panel, reviews, coverage, and a read-only policy page.
+- **Evaluation:** `make eval` runs 12 labelled synthetic scenarios in 3 modes and writes `docs/evaluation.md`. The LLM mode is skipped until Gemini is configured.
+- **Demos:** `make demo-all` gives trojan-horse HIGH_RISK, silent-breaker HIGH_RISK, clean-refactor LOW_RISK and leaked-secret BLOCK. The real PR pallets/markupsafe#538 gives LOW_RISK (score 10, coverage high).
+
+**Not verified (needs the user):**
+1. Real Gemini calls. No `GEMINI_API_KEY` is set. The adapter is tested only against a mock transport and the workflow against a stub provider.
+2. The GitHub Actions CI workflow. It is written but never pushed, because there is no remote by the user's decision.
 
 ## Known issues / notes
 
+- **Semgrep rules licence:** community rules are vendored from semgrep-rules at a pinned commit, sha256-verified at image build, under the Semgrep Rules License (internal use OK). Review the licence before any hosted or commercial use.
+- **GuardDog and read-only mounts:** GuardDog silently finds nothing on read-only bind mounts (its sandbox cannot read them). The adapter therefore always copies the package into the workspace first.
+- **First Semgrep run after an image rebuild is slow:** about 30 s cold, against about 4 s warm.
+- **Floor F3 (introduced high scanner finding) raises the verdict only to REVIEW_REQUIRED.** The sql-injection eval case is labelled HIGH_RISK, with REVIEW_REQUIRED acceptable. Raising F3 is a policy decision for the user; the engine was not tuned to its own labels.
+- **Dedup changed:** code findings now dedupe only within the same provenance, so a heuristic on a scanner-flagged line stays separate. This keeps provenance distinguishable and keeps floor F6 working.
+- **Pre-existing backlog:** pre-existing items collapse to one per dimension (calibrated on markupsafe#538, which has 57 pre-existing dev-lockfile advisories).
+- **Gemini schema:** `responseJsonSchema` is sent first. On HTTP 400 the adapter retries without it, since the output is validated locally either way. Behaviour against the live API is unverified.
+- **Fixture gaps:** the plan's prompt-injection, intent-mismatch ("typo fix" that changes auth), migration-drops-column, legitimate-postinstall and real-CVE-bump fixtures are not built yet. The prompt-injection one matters for LLM-mode evaluation.
+- `RATE_LIMIT_PER_HOUR` now defaults to 30 for local demo rehearsal.
+
 - Compose sets `FORWARDED_ALLOW_IPS="*"` so the per-IP quota sees the browser's IP through the Next.js proxy. This is safe only because port 8000 binds to 127.0.0.1. Revisit before hosting.
-- Gitleaks' generic-api-key rule also fires on the synthetic AWS *secret* key, reported as medium/low confidence (F2 in the demo). Fine for now; correlation in T7 may merge them.
+- Gitleaks' generic-api-key rule also fires on the synthetic AWS *secret* key (medium/low confidence). It is a different line from the access key, so the two are not merged.
 - The demo score shows 10/100 with band LOW while the verdict is BLOCK. This is by design: the gate decides, not the score. T9 should explain it visually.
-- The T4 agent installed shadcn `separator` and `collapsible`, which are unused. Remove them or use them in T9.
 
 - `frontend/AGENTS.md` is generated by Next.js 16 and re-added by `next dev`. It says to read `node_modules/next/dist/docs/` before writing Next.js code (this version has breaking changes). Keep it.
 - `frontend/next.config.ts` has scaffold defaults `cacheComponents` and `partialPrefetching` enabled. Builds fine; revisit if they interfere with dynamic report pages.
@@ -102,7 +127,7 @@ Slice 1 works end to end: `make up` → http://localhost:3000. Submitting a publ
 
 ## Pending (see TODO.md for the live list)
 
-T5 scanners → T6 repository intelligence → T7 risk engine + demo fixtures → T8 Gemini → T9 report UI + review → T10 evaluation → T11 README + CI.
+User actions: add `GEMINI_API_KEY`/`GEMINI_MODEL` and run `make eval` for LLM-mode numbers; decide on the GitHub remote (CI is unverified until then); decide on F3. Agent work: the missing plan fixtures, a dark-mode UI check, demo rehearsal.
 
 ## Current limitations (product, by design for MVP)
 

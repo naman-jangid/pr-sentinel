@@ -1,5 +1,22 @@
-// Test-only mock data. Not real analysis output.
+// Test-only mock data. Not real analysis output, except the JSON under sample-reports/,
+// which was captured from the running stack on synthetic fixture scenarios (secrets redacted).
+import cleanRefactor from "./sample-reports/clean-refactor.json";
+import leakedSecret from "./sample-reports/leaked-secret.json";
+import silentBreaker from "./sample-reports/silent-breaker.json";
+import trojanHorse from "./sample-reports/trojan-horse.json";
 import type { Finding, ReportView, StepView } from "@/types/api";
+
+/** Real report JSON for the four demo scenarios (deep-copied per call). */
+export const SAMPLE_REPORTS = {
+  "trojan-horse": trojanHorse,
+  "silent-breaker": silentBreaker,
+  "clean-refactor": cleanRefactor,
+  "leaked-secret": leakedSecret,
+} as const;
+
+export function sampleReport(key: keyof typeof SAMPLE_REPORTS): ReportView {
+  return structuredClone(SAMPLE_REPORTS[key]) as unknown as ReportView;
+}
 
 export function makeFinding(over: Partial<Finding> = {}): Finding {
   return {
@@ -40,6 +57,8 @@ export function makeFinding(over: Partial<Finding> = {}): Finding {
     risk_group_ids: [],
     review_status: "unreviewed",
     ai_validation: null,
+    signal_weight: null,
+    reach: null,
     ...over,
   };
 }
@@ -80,6 +99,7 @@ export function makeReport(verdict: ReportView["verdict"]["final"] = "LOW_RISK")
       dimensions: [],
       triggers: [],
       coverage: { level: "medium", analysed: [], not_analysed: [], notes: [] },
+      packages: [],
       deterministic_verdict: verdict,
       ai_adjusted_verdict: null,
       final_verdict: verdict,
@@ -89,7 +109,12 @@ export function makeReport(verdict: ReportView["verdict"]["final"] = "LOW_RISK")
     scanner_runs: [],
     changed_files: [],
     limitations: [],
-    ai: { status: "skipped", skip_reason: "not_implemented" },
+    ai: { status: "skipped", skip_reason: "not_implemented", error: null, result: null },
+    dependency_changes: [],
+    blast_radius: null,
+    risk_groups: [],
+    reviews: [],
+    human_override: null,
     simulated: [],
     policy_hash: null,
     engine_version: "test",

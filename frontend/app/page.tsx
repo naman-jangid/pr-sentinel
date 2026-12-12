@@ -6,13 +6,6 @@ import { SystemStatus } from "@/components/system-status";
 export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-12 px-6 py-12 sm:py-16">
-      <header>
-        <p className="text-lg font-semibold tracking-tight">PR Sentinel</p>
-        <p className="text-xs text-muted-foreground">
-          Don&apos;t just scan code. Understand the risk.
-        </p>
-      </header>
-
       <section>
         <div className="max-w-3xl space-y-6">
           <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">

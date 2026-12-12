@@ -7,8 +7,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDuration } from "@/lib/format";
+import { formatDuration, humanize, scannerLabel } from "@/lib/format";
 import type { ScannerRun } from "@/types/api";
+
+function StatusBadge({ r }: { r: ScannerRun }) {
+  if (r.status === "succeeded") return <Badge variant="secondary">succeeded</Badge>;
+  if (r.status === "skipped") {
+    return <Badge variant="outline">{r.applicable ? "skipped" : "not applicable"}</Badge>;
+  }
+  return <Badge variant="destructive">{humanize(r.status)}</Badge>;
+}
 
 export function ScannerRuns({ runs }: { runs: ScannerRun[] }) {
   return (
@@ -16,36 +24,38 @@ export function ScannerRuns({ runs }: { runs: ScannerRun[] }) {
       <h2 id="runs-h" className="text-lg font-semibold">
         Scanner runs
       </h2>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Scanner</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Version</TableHead>
-            <TableHead>Duration</TableHead>
-            <TableHead>Findings</TableHead>
-            <TableHead>Reason</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {runs.map((r) => (
-            <TableRow key={r.scanner}>
-              <TableCell className="font-medium">{r.scanner}</TableCell>
-              <TableCell>
-                <Badge variant={r.status === "succeeded" ? "secondary" : r.status === "skipped" ? "outline" : "destructive"}>
-                  {r.status}
-                </Badge>
-              </TableCell>
-              <TableCell className="font-mono text-xs">{r.tool_version ?? "-"}</TableCell>
-              <TableCell className="font-mono text-xs">{formatDuration(r.duration_ms)}</TableCell>
-              <TableCell>{r.findings_count}</TableCell>
-              <TableCell className="whitespace-normal text-xs text-muted-foreground">
-                {r.reason ?? ""}
-              </TableCell>
+      {runs.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No scanner runs were recorded.</p>
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Scanner</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Version</TableHead>
+              <TableHead>Duration</TableHead>
+              <TableHead className="text-right">Findings</TableHead>
+              <TableHead>Reason</TableHead>
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHeader>
+          <TableBody>
+            {runs.map((r) => (
+              <TableRow key={r.scanner}>
+                <TableCell className="font-medium">{scannerLabel(r.scanner)}</TableCell>
+                <TableCell>
+                  <StatusBadge r={r} />
+                </TableCell>
+                <TableCell className="font-mono text-xs whitespace-normal">{r.tool_version ?? "-"}</TableCell>
+                <TableCell className="font-mono text-xs">{formatDuration(r.duration_ms)}</TableCell>
+                <TableCell className="text-right tabular-nums">{r.findings_count}</TableCell>
+                <TableCell className="text-xs whitespace-normal text-muted-foreground">
+                  {r.reason ?? ""}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
     </section>
   );
 }

@@ -240,7 +240,7 @@ categories:
 
 ## 9. LLM layer
 
-- `LLMProvider` protocol: `async generate_structured(system, user, schema: type[BaseModel], budget) -> (model_instance, usage)`. `GeminiProvider` uses the `google-genai` SDK with `response_mime_type="application/json"` + `response_schema` and temperature 0. The model id comes from `GEMINI_MODEL`, never hardcoded.
+- `LLMProvider` protocol: `async generate_structured(system, user, schema: type[BaseModel], budget) -> (model_instance, usage)`. `GeminiProvider` calls the Gemini REST API (`generateContent`) through the allowlisted `SafeHttpClient` (decision D13), with `responseMimeType: application/json`, `responseJsonSchema` (dropped automatically if the API rejects it; output is validated locally either way) and temperature 0. The key travels only in the `x-goog-api-key` header. The model id comes from `GEMINI_MODEL`, never hardcoded.
 - **Context builder** (`llm/context.py`) packs, in priority order, until the token budget (default 32k input) is used:
   1. PR title/body (≤ 2k chars) and the changed-file table
   2. Deterministic findings in compact form, keyed by `display_id`
@@ -292,3 +292,5 @@ categories:
 | D10 | Python `ast` + regex JS/TS import extraction | tree-sitter now | Fast to build; Python is exact; JS/TS imports are regular enough. Upgrade path is isolated to `analysis/imports_js.py` + `symbols.py` | Accuracy limits show up in evaluation |
 | D11 | Introduced vs pre-existing: diff-hunk intersection (Semgrep), commit range (Gitleaks), base/head lockfile diff (OSV) | Double Semgrep runs on base and head | One scan per tool; standard PR-bot approach. Known edge: a finding whose trigger moved without a line change is reported `pre_existing` | Evaluation shows misclassification |
 | D12 | Python 3.12 (via uv) and Node 24 LTS | Host Python 3.14 | Scanner and library compatibility | — |
+| D13 | Gemini via its REST API through `SafeHttpClient`, not the `google-genai` SDK (T8) | `google-genai` SDK | Keeps the non-negotiable rule that all outbound HTTP goes through the host allowlist; no new dependency; one endpoint is all the MVP needs | A second provider or streaming is needed |
+| D14 | Evaluation runs in-process in the backend container (`make eval`), not through the HTTP API | Driving the running API | Same real scanners and workflow, no per-IP quota, no startup-recovery side effects | Evaluation needs to run against a remote deployment |

@@ -1,10 +1,13 @@
 import type {
+  ActivePolicyResponse,
   AnalysisListItem,
   AnalysisOptions,
   AnalysisView,
   CreateAnalysisRequest,
   CreateAnalysisResponse,
   CreateDemoAnalysisRequest,
+  CreateReviewRequest,
+  CreateReviewResponse,
   DemoScenarioView,
   ProblemDetails,
   ReadinessResponse,
@@ -69,7 +72,7 @@ async function toApiError(res: Response): Promise<ApiError> {
 
 async function request<T>(
   path: string,
-  init?: { method?: "GET" | "POST"; body?: unknown },
+  init?: { method?: "GET" | "POST"; body?: unknown; headers?: Record<string, string> },
 ): Promise<T> {
   let res: Response;
   try {
@@ -78,6 +81,7 @@ async function request<T>(
       headers: {
         Accept: "application/json",
         ...(init?.body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...init?.headers,
       },
       body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
       cache: "no-store",
@@ -118,6 +122,26 @@ export function getAnalysis(id: string): Promise<AnalysisView> {
 
 export function getReport(id: string): Promise<ReportView> {
   return request(`/analyses/${encodeURIComponent(id)}/report`);
+}
+
+/**
+ * POST /analyses/{id}/reviews. The review token is the capability returned when the
+ * analysis was created; it is sent only in the X-Review-Token header, never in the URL.
+ */
+export function createReview(
+  analysisId: string,
+  token: string,
+  body: CreateReviewRequest,
+): Promise<CreateReviewResponse> {
+  return request(`/analyses/${encodeURIComponent(analysisId)}/reviews`, {
+    method: "POST",
+    body,
+    headers: { "X-Review-Token": token },
+  });
+}
+
+export function getActivePolicy(): Promise<ActivePolicyResponse> {
+  return request("/policies/active");
 }
 
 /** Listing may be disabled server-side (404); that is reported as "no list" (null). */

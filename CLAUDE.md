@@ -31,14 +31,14 @@ Scanners run as restricted subprocesses with a scrubbed environment inside the n
 | Area | Stack |
 |---|---|
 | Backend | Python 3.12 (uv), FastAPI, Pydantic v2, SQLAlchemy 2 (async/asyncpg), Alembic, LangGraph, NetworkX, structlog, httpx |
-| AI | Gemini via `google-genai`, behind the `llm/provider.py` abstraction |
+| AI | Gemini REST API via `core/http.py` (decision D13), behind the `llm/provider.py` abstraction |
 | Scanners | Semgrep CE, Gitleaks, OSV-Scanner v2, GuardDog — pinned in `backend/Dockerfile` |
 | Frontend | Next.js (App Router), TypeScript strict, Tailwind, shadcn/ui, TanStack Query, React Hook Form, Zod |
 | Infra | Docker Compose (db, backend, frontend), GitHub Actions |
 
 ## Commands
 
-> Available since T1, except `demo-all` (T7) and `eval` (T10). Run `make help` for the current list.
+> Run `make help` for the current list.
 
 ```bash
 make up              # build + start db, backend, frontend → http://localhost:3000, API docs :8000/api/docs

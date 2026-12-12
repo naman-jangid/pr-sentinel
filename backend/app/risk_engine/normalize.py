@@ -22,7 +22,9 @@ def _dedup_key(finding: Finding) -> tuple[object, ...]:
     if finding.category == Category.SUPPLY_CHAIN_SIGNAL and finding.package_name:
         return ("signal", finding.package_ecosystem, finding.package_name, finding.rule_id)
     if finding.file_path is not None and finding.line_start is not None:
-        return ("code", finding.category, finding.file_path, finding.line_start)
+        # Same-provenance only: a heuristic on a scanner-flagged line stays a separate finding,
+        # so provenance stays distinguishable and rule-based floors still see its rule id.
+        return ("code", finding.provenance, finding.category, finding.file_path, finding.line_start)
     if finding.file_path is not None:
         return ("file", finding.category, finding.file_path, finding.rule_id)
     return ("other", finding.fingerprint)

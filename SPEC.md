@@ -450,7 +450,7 @@ Errors: `400 invalid_pr_url`, `404 pr_not_found` (only if checked synchronously;
 ```
 or `{ "target": { "type": "analysis" }, "decision": "override_verdict", "new_verdict": "REVIEW_REQUIRED", "reason": "…" }`.
 
-Response `201`: `{ "review_id", "original_classification", "updated_classification", "final_verdict", "created_at" }`. Errors: `401 invalid_review_token`, `422 reason_required`, `409 analysis_not_completed`.
+Header `X-Review-Token: rt_…`. `target.finding_id` is the display id (`"F3"`). Response `201`: `{ "review": { "review_id", "finding_id", "decision", "new_verdict", "reason", "original_classification", "updated_classification", "created_at" }, "finding_status", "risk_score", "final_verdict" }`. The engine re-scores stored findings with the analysis's policy snapshot and re-applies the stored AI escalation; an override is kept separately as `human_override`. Errors: `401 invalid_review_token`, `404 finding_not_found`, `409 analysis_not_completed`, `422 reason_required | invalid_decision`.
 
 ---
 

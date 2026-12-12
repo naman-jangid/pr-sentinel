@@ -8,3 +8,12 @@ export function storeReviewToken(analysisId: string, token: string): void {
     // Storage unavailable (private mode / quota): the analysis still works read-only.
   }
 }
+
+/** The stored review token for this analysis, or null (other browser, storage unavailable). */
+export function getReviewToken(analysisId: string): string | null {
+  try {
+    return window.localStorage.getItem(`${PREFIX}${analysisId}`);
+  } catch {
+    return null;
+  }
+}

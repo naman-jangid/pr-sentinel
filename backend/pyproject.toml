@@ -60,6 +60,8 @@ ignore = ["S101"]  # assert is fine in tests
 "migrations/**" = ["E501"]
 # Scanner adapters read their own small report files from the workspace after the subprocess exits.
 "app/scanners/**" = ["ASYNC240"]
+# Offline CLI: writes its result files once at the end of a run.
+"evaluation/**" = ["ASYNC240"]
 
 [tool.mypy]
 python_version = "3.12"

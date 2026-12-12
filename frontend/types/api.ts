@@ -47,7 +47,8 @@ export type Category =
   | "sensitive_change"
   | "api_contract"
   | "scanner_tampering"
-  | "intent_mismatch";
+  | "intent_mismatch"
+  | "change_size";
 export type FindingSource =
   | "semgrep"
   | "gitleaks"
@@ -138,7 +139,65 @@ export interface VerdictView {
 
 export interface AIView {
   status: AIStatus;
+  /** not_configured | disabled_by_request | low_signal | not_implemented | ... */
   skip_reason: string | null;
+  /** Set when status == failed. */
+  error: string | null;
+  result: AIResult | null;
+}
+
+// --- AI reasoning (backend/app/schemas/ai.py) -------------------------------
+
+export type InsightType =
+  | "intent_mismatch"
+  | "breaking_change"
+  | "security_impact"
+  | "missing_tests"
+  | "finding_relationship"
+  | "remediation";
+export type IntentAlignment = "aligned" | "partially_aligned" | "misaligned" | "unclear";
+
+export interface AIEvidence {
+  finding_id: string | null;
+  file_path: string | null;
+  line_start: number | null;
+  line_end: number | null;
+  quote: string | null;
+  package: string | null;
+}
+
+export interface ValidatedInsight {
+  id: string;
+  type: InsightType;
+  title: string;
+  explanation: string;
+  severity_suggestion: "info" | "low" | "medium" | "high";
+  confidence: Confidence;
+  evidence: AIEvidence[];
+  reviewer_questions: string[];
+  status: "validated" | "rejected";
+  rejection_reasons: string[];
+  dropped_references: number;
+}
+
+export interface TokenUsage {
+  input: number | null;
+  output: number | null;
+}
+
+export interface AIResult {
+  model: string;
+  prompt_version: string;
+  pr_intent_summary: string;
+  intent_alignment: IntentAlignment;
+  insights: ValidatedInsight[];
+  recommended_actions: string[];
+  uncertainty_notes: string[];
+  rejected_claims: number;
+  escalated_to: Verdict | null;
+  escalation_insight_ids: string[];
+  usage: TokenUsage;
+  context_truncated: boolean;
 }
 
 export type DimensionKey =
@@ -174,6 +233,14 @@ export interface Coverage {
   notes: string[];
 }
 
+export interface PackageRisk {
+  ecosystem: string;
+  name: string;
+  package_risk: number;
+  reach: number | null;
+  finding_ids: string[];
+}
+
 export interface RiskAssessment {
   score: number;
   display_score: number;
@@ -181,9 +248,19 @@ export interface RiskAssessment {
   dimensions: DimensionScore[];
   triggers: RuleTrigger[];
   coverage: Coverage;
+  packages: PackageRisk[];
   deterministic_verdict: Verdict;
   ai_adjusted_verdict: Verdict | null;
   final_verdict: Verdict;
+}
+
+export interface RiskGroup {
+  id: string;
+  rule_id: string;
+  title: string;
+  explanation: string;
+  finding_ids: string[];
+  severity: string;
 }
 
 export interface RecommendedAction {
@@ -202,7 +279,12 @@ export type EvidenceKind =
   | "scanner_output"
   | "dependency_metadata"
   | "graph_path"
-  | "pr_metadata";
+  | "pr_metadata"
+  | "heuristic"
+  | "sensitive_path"
+  | "stale_dependent"
+  | "test_mapping"
+  | "package_signal";
 
 export interface EvidenceRef {
   kind: EvidenceKind;
@@ -242,6 +324,10 @@ export interface Finding {
   risk_group_ids: string[];
   review_status: ReviewStatus;
   ai_validation: "validated" | "rejected" | null;
+  /** Risk-model item value for heuristic findings; null = severity x confidence. */
+  signal_weight: number | null;
+  /** Import-level reachability factor (0-1), set during correlation. */
+  reach: number | null;
 }
 
 export interface ScannerRun {
@@ -272,6 +358,165 @@ export interface ChangedFile {
   sensitive_categories: string[];
 }
 
+// --- Dependency intelligence (backend/app/schemas/deps.py) -------------------
+
+export type Ecosystem = "npm" | "pypi";
+export type ChangeType = "added" | "removed" | "upgraded" | "downgraded" | "changed_spec";
+export type SignalCategory =
+  | "install_time_execution"
+  | "obfuscation"
+  | "exfiltration"
+  | "network"
+  | "process_execution"
+  | "metadata_anomaly";
+
+export interface PackageMetadata {
+  source: "registry" | "fixture";
+  status: "ok" | "not_found" | "failed";
+  first_published_at: string | null;
+  version_published_at: string | null;
+  latest_version: string | null;
+  maintainer_count: number | null;
+  maintainers_changed: boolean | null;
+  has_install_scripts: boolean | null;
+  install_scripts: Record<string, string>;
+  repository_url: string | null;
+  fetched_at: string | null;
+  error: string | null;
+}
+
+export interface PackageSignal {
+  signal_id: string;
+  category: SignalCategory;
+  weight: number;
+  source: "guarddog" | "registry_metadata" | "sentinel_rules";
+  evidence: string;
+  file_path: string | null;
+  simulated: boolean;
+}
+
+export interface DependencyChange {
+  ecosystem: Ecosystem;
+  name: string;
+  old_version: string | null;
+  new_version: string | null;
+  change_type: ChangeType;
+  manifest_path: string | null;
+  lockfile_path: string | null;
+  is_direct: boolean;
+  is_dev: boolean;
+  importers: string[];
+  metadata: PackageMetadata | null;
+  signals: PackageSignal[];
+  package_risk: number;
+}
+
+// --- Repository intelligence (backend/app/schemas/repo.py) ------------------
+
+export interface SensitiveFile {
+  path: string;
+  categories: string[];
+  weight: number;
+}
+
+export interface Dependent {
+  path: string;
+  depth: number;
+  via_path: string[];
+  is_test: boolean;
+  sensitive_categories: string[];
+}
+
+export interface ChangedSymbol {
+  file_path: string;
+  name: string;
+  kind: "function" | "class" | "method" | "field" | "variable" | "export";
+  change: "removed" | "signature_changed" | "added";
+  before: string | null;
+  after: string | null;
+}
+
+export interface StaleDependent {
+  path: string;
+  imports_from: string;
+  symbols: string[];
+  lines: number[];
+  is_test: boolean;
+  sensitive_categories: string[];
+}
+
+export interface RelatedTest {
+  path: string;
+  for_file: string;
+  reason: "imports" | "naming";
+  updated: boolean;
+}
+
+export interface GraphStats {
+  files_parsed: number;
+  parse_failures: number;
+  truncated: boolean;
+  edges: number;
+  languages: Record<string, number>;
+}
+
+export interface BlastRadius {
+  changed_nodes: string[];
+  dependents: Dependent[];
+  changed_symbols: ChangedSymbol[];
+  stale_dependents: StaleDependent[];
+  related_tests: RelatedTest[];
+  untested_changes: string[];
+  sensitive_files: SensitiveFile[];
+  package_importers: Record<string, string[]>;
+  graph_stats: GraphStats;
+  notes: string[];
+}
+
+// --- Human review (backend/app/schemas/api.py) -------------------------------
+
+export type ReviewDecisionType =
+  | "confirm"
+  | "false_positive"
+  | "accept_risk"
+  | "needs_investigation"
+  | "override_verdict";
+
+export type ReviewTarget = { type: "finding"; finding_id: string } | { type: "analysis" };
+
+export interface CreateReviewRequest {
+  target: ReviewTarget;
+  decision: ReviewDecisionType;
+  reason: string;
+  new_verdict: Verdict | null;
+  reviewer_label: string | null;
+}
+
+export interface ReviewView {
+  review_id: string;
+  /** Display id ("F3"); null for analysis-level decisions. */
+  finding_id: string | null;
+  decision: ReviewDecisionType;
+  new_verdict: Verdict | null;
+  reason: string;
+  reviewer_label: string | null;
+  original_classification: string;
+  updated_classification: string;
+  created_at: string;
+}
+
+export interface CreateReviewResponse {
+  review: ReviewView;
+  finding_status: ReviewStatus | null;
+  risk_score: number;
+  final_verdict: Verdict;
+}
+
+export interface HumanOverrideView {
+  verdict: Verdict;
+  reason: string;
+}
+
 export interface ReportView {
   analysis: AnalysisView;
   verdict: VerdictView;
@@ -282,6 +527,11 @@ export interface ReportView {
   changed_files: ChangedFile[];
   limitations: string[];
   ai: AIView;
+  dependency_changes: DependencyChange[];
+  blast_radius: BlastRadius | null;
+  risk_groups: RiskGroup[];
+  reviews: ReviewView[];
+  human_override: HumanOverrideView | null;
   simulated: string[];
   policy_hash: string | null;
   engine_version: string;
@@ -300,6 +550,24 @@ export interface AnalysisListItem {
   final_verdict: Verdict | null;
   pr: PRView;
   created_at: string;
+}
+
+// --- Policy (GET /policies/active, backend/app/risk_engine/policy.py) --------
+
+export interface Policy {
+  name: string;
+  weights: Record<DimensionKey, number>;
+  bands: { review_required: number; high_risk: number };
+  factors: { preexisting: number; test_path_secret: number };
+  blast_radius: { max_depth: number; stale_dependents_high_risk: number };
+  gates: Record<string, boolean>;
+  floors: Record<string, boolean | Verdict | null>;
+  ai: { mode: AIMode; max_escalation: Verdict };
+}
+
+export interface ActivePolicyResponse {
+  hash: string;
+  policy: Policy;
 }
 
 /** RFC 9457 problem+json body. */

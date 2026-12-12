@@ -1,0 +1,677 @@
+{
+    "analysis": {
+        "id": "0695ea1e-953f-414b-9bf5-77fda170c13e",
+        "status": "completed",
+        "completeness": "full",
+        "error": null,
+        "pr": {
+            "source_type": "fixture",
+            "url": null,
+            "owner": null,
+            "repo": null,
+            "number": null,
+            "scenario_key": "silent-breaker",
+            "title": "Rename order total field for clarity",
+            "author": "fixture-author",
+            "base_ref": "main",
+            "head_ref": "feature/rename-order-total",
+            "head_sha": "eab7ced442c0b0c7459329af5dbc3df31508b497"
+        },
+        "steps": [
+            {
+                "node": "ingest_pr",
+                "label": "Fetch pull request",
+                "status": "succeeded",
+                "started_at": "2026-12-12T15:47:14.589293Z",
+                "finished_at": "2026-12-12T15:47:14.593004Z",
+                "duration_ms": 3,
+                "message": "Synthetic scenario 'silent-breaker'"
+            },
+            {
+                "node": "prepare_workspace",
+                "label": "Prepare isolated workspace",
+                "status": "succeeded",
+                "started_at": "2026-12-12T15:47:14.594341Z",
+                "finished_at": "2026-12-12T15:47:14.652821Z",
+                "duration_ms": 58,
+                "message": null
+            },
+            {
+                "node": "analyze_diff",
+                "label": "Analyse diff",
+                "status": "succeeded",
+                "started_at": "2026-12-12T15:47:14.654298Z",
+                "finished_at": "2026-12-12T15:47:14.678648Z",
+                "duration_ms": 24,
+                "message": "2 files, +2/-2"
+            },
+            {
+                "node": "run_semgrep",
+                "label": "Semgrep (SAST)",
+                "status": "succeeded",
+                "started_at": "2026-12-12T15:47:14.682341Z",
+                "finished_at": "2026-12-12T15:47:45.837230Z",
+                "duration_ms": 31154,
+                "message": "0 finding(s)"
+            },
+            {
+                "node": "run_gitleaks",
+                "label": "Gitleaks (secrets)",
+                "status": "succeeded",
+                "started_at": "2026-12-12T15:47:14.682109Z",
+                "finished_at": "2026-12-12T15:47:14.958184Z",
+                "duration_ms": 276,
+                "message": "0 finding(s)"
+            },
+            {
+                "node": "analyze_dependency_changes",
+                "label": "Dependency changes",
+                "status": "skipped",
+                "started_at": "2026-12-12T15:47:14.681717Z",
+                "finished_at": "2026-12-12T15:47:14.683311Z",
+                "duration_ms": 1,
+                "message": "No supported dependency manifests or lockfiles changed"
+            },
+            {
+                "node": "run_osv",
+                "label": "OSV-Scanner (known vulnerabilities)",
+                "status": "skipped",
+                "started_at": "2026-12-12T15:47:45.840612Z",
+                "finished_at": "2026-12-12T15:47:45.844343Z",
+                "duration_ms": 3,
+                "message": "No lockfile changed in this PR"
+            },
+            {
+                "node": "run_guarddog",
+                "label": "GuardDog (package behaviour)",
+                "status": "skipped",
+                "started_at": "2026-12-12T15:47:45.840460Z",
+                "finished_at": "2026-12-12T15:47:45.844676Z",
+                "duration_ms": 4,
+                "message": "No added or changed packages"
+            },
+            {
+                "node": "fetch_package_metadata",
+                "label": "Package registry metadata",
+                "status": "skipped",
+                "started_at": "2026-12-12T15:47:45.840308Z",
+                "finished_at": "2026-12-12T15:47:45.844522Z",
+                "duration_ms": 4,
+                "message": "No added or changed packages"
+            },
+            {
+                "node": "build_import_graph",
+                "label": "Import graph",
+                "status": "succeeded",
+                "started_at": "2026-12-12T15:47:14.681939Z",
+                "finished_at": "2026-12-12T15:47:14.684645Z",
+                "duration_ms": 2,
+                "message": "19 source file(s) loaded"
+            },
+            {
+                "node": "calculate_blast_radius",
+                "label": "Blast radius",
+                "status": "succeeded",
+                "started_at": "2026-12-12T15:47:45.840068Z",
+                "finished_at": "2026-12-12T15:47:45.843951Z",
+                "duration_ms": 3,
+                "message": "5 dependent(s), 3 stale, 2 untested change(s)"
+            },
+            {
+                "node": "correlate_findings",
+                "label": "Correlate findings",
+                "status": "succeeded",
+                "started_at": "2026-12-12T15:47:45.846501Z",
+                "finished_at": "2026-12-12T15:47:45.847681Z",
+                "duration_ms": 1,
+                "message": "2 finding(s) in 1 risk group(s)"
+            },
+            {
+                "node": "calculate_risk_score",
+                "label": "Risk scoring",
+                "status": "succeeded",
+                "started_at": "2026-12-12T15:47:45.848677Z",
+                "finished_at": "2026-12-12T15:47:45.849481Z",
+                "duration_ms": 0,
+                "message": "HIGH_RISK (score 10)"
+            },
+            {
+                "node": "contextual_llm_analysis",
+                "label": "AI contextual reasoning",
+                "status": "skipped",
+                "started_at": "2026-12-12T15:47:45.850573Z",
+                "finished_at": "2026-12-12T15:47:45.850573Z",
+                "duration_ms": 0,
+                "message": "Skipped: not implemented"
+            },
+            {
+                "node": "validate_evidence",
+                "label": "Evidence validation",
+                "status": "skipped",
+                "started_at": "2026-12-12T15:47:45.851311Z",
+                "finished_at": "2026-12-12T15:47:45.851311Z",
+                "duration_ms": 0,
+                "message": "Skipped: not implemented"
+            },
+            {
+                "node": "generate_report",
+                "label": "Generate report",
+                "status": "succeeded",
+                "started_at": "2026-12-12T15:47:45.852124Z",
+                "finished_at": "2026-12-12T15:47:45.855777Z",
+                "duration_ms": 3,
+                "message": "Report saved"
+            }
+        ],
+        "final_verdict": "HIGH_RISK",
+        "risk_score": 10,
+        "is_demo": true,
+        "created_at": "2026-12-12T15:47:14.563116Z",
+        "started_at": "2026-12-12T15:47:14.570005Z",
+        "completed_at": "2026-12-12T15:47:45.853491Z"
+    },
+    "verdict": {
+        "final": "HIGH_RISK",
+        "deterministic": "HIGH_RISK",
+        "ai_adjusted": null,
+        "human_override": null
+    },
+    "assessment": {
+        "score": 11.62,
+        "display_score": 10,
+        "band": "LOW_RISK",
+        "dimensions": [
+            {
+                "key": "vulnerability_severity",
+                "label": "Vulnerability severity",
+                "weight": 0.25,
+                "score": 0.0,
+                "contribution": 0.0,
+                "driver_finding_ids": [],
+                "computed": true
+            },
+            {
+                "key": "exploitability",
+                "label": "Exploitability / reachability",
+                "weight": 0.2,
+                "score": 0.0,
+                "contribution": 0.0,
+                "driver_finding_ids": [],
+                "computed": true
+            },
+            {
+                "key": "dependency_reputation",
+                "label": "Dependency reputation",
+                "weight": 0.2,
+                "score": 0.0,
+                "contribution": 0.0,
+                "driver_finding_ids": [],
+                "computed": true
+            },
+            {
+                "key": "code_change",
+                "label": "Code change risk",
+                "weight": 0.15,
+                "score": 77.5,
+                "contribution": 11.62,
+                "driver_finding_ids": [
+                    "F1",
+                    "F2"
+                ],
+                "computed": true
+            },
+            {
+                "key": "secret_exposure",
+                "label": "Secret exposure",
+                "weight": 0.1,
+                "score": 0.0,
+                "contribution": 0.0,
+                "driver_finding_ids": [],
+                "computed": true
+            },
+            {
+                "key": "cicd_config",
+                "label": "CI/CD and configuration",
+                "weight": 0.1,
+                "score": 0.0,
+                "contribution": 0.0,
+                "driver_finding_ids": [],
+                "computed": true
+            }
+        ],
+        "triggers": [
+            {
+                "rule_id": "interface.stale_dependents",
+                "kind": "floor",
+                "verdict": "HIGH_RISK",
+                "explanation": "3 module(s) not updated in this PR still use a changed interface, including sensitive code (app/billing/invoice.py).",
+                "finding_ids": [
+                    "F1"
+                ]
+            }
+        ],
+        "coverage": {
+            "level": "high",
+            "analysed": [
+                "Gitleaks (secrets) 8.30.1",
+                "Semgrep (SAST) 1.189.0"
+            ],
+            "not_analysed": [],
+            "notes": []
+        },
+        "packages": [],
+        "deterministic_verdict": "HIGH_RISK",
+        "ai_adjusted_verdict": null,
+        "final_verdict": "HIGH_RISK"
+    },
+    "summary": {
+        "deterministic": "Verdict: High risk. The PR changes 2 file(s) (+2/-2). Findings introduced by this PR: 2 (1 high, 1 low). 3 module(s) not updated in this PR still use a changed interface, including sensitive code (app/billing/invoice.py).",
+        "ai": null,
+        "recommended_actions": []
+    },
+    "findings": [
+        {
+            "id": "2dadb448-6049-402c-8df8-178dfa4a50f0",
+            "display_id": "F1",
+            "fingerprint": "c329dc31fdc40eb9f1f13f253173d77f",
+            "provenance": "heuristic",
+            "sources": [
+                "sentinel_rules"
+            ],
+            "rule_id": "interface.stale_dependents",
+            "category": "interface_change",
+            "severity": "high",
+            "confidence": "medium",
+            "title": "3 module(s) still use changed interface Order.total",
+            "description": "app/shared/models.py changes Order.total (removed), but 3 importing module(s) not updated in this PR still reference it, 1 of them in a sensitive area. This is likely to fail at runtime. Matching is by name, so a reviewer should confirm each reference.",
+            "file_path": "app/shared/models.py",
+            "line_start": null,
+            "line_end": null,
+            "package_name": null,
+            "package_ecosystem": null,
+            "package_version": null,
+            "vulnerability_id": null,
+            "vulnerability_aliases": [],
+            "introduced": "introduced",
+            "evidence": [
+                {
+                    "kind": "stale_dependent",
+                    "source": "sentinel_rules",
+                    "file_path": "app/billing/invoice.py",
+                    "line_start": 9,
+                    "line_end": 14,
+                    "snippet": null,
+                    "package": null,
+                    "related_finding_id": null,
+                    "detail": "app/billing/invoice.py imports app/shared/models.py and references Order.total on line(s) 9, 14 [payments]; it is not changed in this PR."
+                },
+                {
+                    "kind": "stale_dependent",
+                    "source": "sentinel_rules",
+                    "file_path": "app/notifications/email.py",
+                    "line_start": 10,
+                    "line_end": 10,
+                    "snippet": null,
+                    "package": null,
+                    "related_finding_id": null,
+                    "detail": "app/notifications/email.py imports app/shared/models.py and references Order.total on line(s) 10; it is not changed in this PR."
+                },
+                {
+                    "kind": "stale_dependent",
+                    "source": "sentinel_rules",
+                    "file_path": "app/reports/revenue.py",
+                    "line_start": 7,
+                    "line_end": 7,
+                    "snippet": null,
+                    "package": null,
+                    "related_finding_id": null,
+                    "detail": "app/reports/revenue.py imports app/shared/models.py and references Order.total on line(s) 7; it is not changed in this PR."
+                }
+            ],
+            "remediation": "Update every remaining reference, or keep a compatibility alias.",
+            "risk_group_ids": [],
+            "review_status": "unreviewed",
+            "ai_validation": null,
+            "signal_weight": 0.7000000000000001,
+            "reach": null
+        },
+        {
+            "id": "b6c3fae0-6802-4565-b153-3f0b1f4d4fca",
+            "display_id": "F2",
+            "fingerprint": "17d133b7977633d1ee70d79a5f2cc222",
+            "provenance": "heuristic",
+            "sources": [
+                "sentinel_rules"
+            ],
+            "rule_id": "test_gap.untested_changes",
+            "category": "test_gap",
+            "severity": "low",
+            "confidence": "medium",
+            "title": "No related tests updated for 2 changed file(s)",
+            "description": "Source files changed without any related test (by import or naming convention) changing in this PR. Tests were not executed by PR Sentinel.",
+            "file_path": "app/orders/create.py",
+            "line_start": null,
+            "line_end": null,
+            "package_name": null,
+            "package_ecosystem": null,
+            "package_version": null,
+            "vulnerability_id": null,
+            "vulnerability_aliases": [],
+            "introduced": "introduced",
+            "evidence": [
+                {
+                    "kind": "test_mapping",
+                    "source": "sentinel_rules",
+                    "file_path": "app/orders/create.py",
+                    "line_start": null,
+                    "line_end": null,
+                    "snippet": null,
+                    "package": null,
+                    "related_finding_id": null,
+                    "detail": "app/orders/create.py: related tests not updated: tests/orders/test_create.py"
+                },
+                {
+                    "kind": "test_mapping",
+                    "source": "sentinel_rules",
+                    "file_path": "app/shared/models.py",
+                    "line_start": null,
+                    "line_end": null,
+                    "snippet": null,
+                    "package": null,
+                    "related_finding_id": null,
+                    "detail": "app/shared/models.py: related tests not updated: tests/billing/test_invoice.py, tests/orders/test_create.py"
+                }
+            ],
+            "remediation": "Add or update tests that cover the changed behaviour.",
+            "risk_group_ids": [],
+            "review_status": "unreviewed",
+            "ai_validation": null,
+            "signal_weight": 0.25,
+            "reach": null
+        }
+    ],
+    "scanner_runs": [
+        {
+            "scanner": "gitleaks",
+            "status": "succeeded",
+            "tool_version": "8.30.1",
+            "started_at": "2026-12-12T15:47:14.684922Z",
+            "duration_ms": 273,
+            "exit_code": 0,
+            "findings_count": 0,
+            "targets_count": null,
+            "applicable": true,
+            "reason": null
+        },
+        {
+            "scanner": "semgrep",
+            "status": "succeeded",
+            "tool_version": "1.189.0",
+            "started_at": "2026-12-12T15:47:14.687924Z",
+            "duration_ms": 31149,
+            "exit_code": 0,
+            "findings_count": 0,
+            "targets_count": 2,
+            "applicable": true,
+            "reason": null
+        },
+        {
+            "scanner": "registry_metadata",
+            "status": "skipped",
+            "tool_version": null,
+            "started_at": null,
+            "duration_ms": null,
+            "exit_code": null,
+            "findings_count": 0,
+            "targets_count": null,
+            "applicable": false,
+            "reason": "No added or changed packages"
+        },
+        {
+            "scanner": "guarddog",
+            "status": "skipped",
+            "tool_version": "3.2.0",
+            "started_at": null,
+            "duration_ms": null,
+            "exit_code": null,
+            "findings_count": 0,
+            "targets_count": null,
+            "applicable": false,
+            "reason": "No added or changed packages"
+        },
+        {
+            "scanner": "osv_scanner",
+            "status": "skipped",
+            "tool_version": "2.7.1",
+            "started_at": "2026-12-12T15:47:45.844320Z",
+            "duration_ms": 0,
+            "exit_code": null,
+            "findings_count": 0,
+            "targets_count": 0,
+            "applicable": false,
+            "reason": "No lockfile changed in this PR"
+        }
+    ],
+    "changed_files": [
+        {
+            "path": "app/orders/create.py",
+            "previous_path": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1,
+            "is_binary": false,
+            "language": "python",
+            "is_test": false,
+            "is_generated": false,
+            "is_manifest": false,
+            "is_lockfile": false,
+            "sensitive_categories": []
+        },
+        {
+            "path": "app/shared/models.py",
+            "previous_path": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1,
+            "is_binary": false,
+            "language": "python",
+            "is_test": false,
+            "is_generated": false,
+            "is_manifest": false,
+            "is_lockfile": false,
+            "sensitive_categories": []
+        }
+    ],
+    "limitations": [
+        "Tests were not executed: PR Sentinel never runs code from analysed repositories.",
+        "Findings reflect only the scanners and rules listed under Coverage; issues outside their rules are not detected.",
+        "LOW RISK means no significant risk was detected in the analysis performed. It does not mean the change is secure."
+    ],
+    "ai": {
+        "status": "skipped",
+        "skip_reason": "not_implemented",
+        "error": null,
+        "result": null
+    },
+    "dependency_changes": [],
+    "blast_radius": {
+        "changed_nodes": [
+            "app/orders/create.py",
+            "app/shared/models.py"
+        ],
+        "dependents": [
+            {
+                "path": "app/billing/invoice.py",
+                "depth": 1,
+                "via_path": [
+                    "app/billing/invoice.py",
+                    "app/shared/models.py"
+                ],
+                "is_test": false,
+                "sensitive_categories": [
+                    "payments"
+                ]
+            },
+            {
+                "path": "app/notifications/email.py",
+                "depth": 1,
+                "via_path": [
+                    "app/notifications/email.py",
+                    "app/shared/models.py"
+                ],
+                "is_test": false,
+                "sensitive_categories": []
+            },
+            {
+                "path": "app/reports/revenue.py",
+                "depth": 1,
+                "via_path": [
+                    "app/reports/revenue.py",
+                    "app/shared/models.py"
+                ],
+                "is_test": false,
+                "sensitive_categories": []
+            },
+            {
+                "path": "tests/billing/test_invoice.py",
+                "depth": 1,
+                "via_path": [
+                    "tests/billing/test_invoice.py",
+                    "app/shared/models.py"
+                ],
+                "is_test": true,
+                "sensitive_categories": [
+                    "payments"
+                ]
+            },
+            {
+                "path": "tests/orders/test_create.py",
+                "depth": 1,
+                "via_path": [
+                    "tests/orders/test_create.py",
+                    "app/orders/create.py"
+                ],
+                "is_test": true,
+                "sensitive_categories": []
+            }
+        ],
+        "changed_symbols": [
+            {
+                "file_path": "app/shared/models.py",
+                "name": "Order.total",
+                "kind": "field",
+                "change": "removed",
+                "before": "float",
+                "after": null
+            },
+            {
+                "file_path": "app/shared/models.py",
+                "name": "Order.total_amount",
+                "kind": "field",
+                "change": "added",
+                "before": null,
+                "after": "float"
+            }
+        ],
+        "stale_dependents": [
+            {
+                "path": "app/billing/invoice.py",
+                "imports_from": "app/shared/models.py",
+                "symbols": [
+                    "Order.total"
+                ],
+                "lines": [
+                    9,
+                    14
+                ],
+                "is_test": false,
+                "sensitive_categories": [
+                    "payments"
+                ]
+            },
+            {
+                "path": "app/notifications/email.py",
+                "imports_from": "app/shared/models.py",
+                "symbols": [
+                    "Order.total"
+                ],
+                "lines": [
+                    10
+                ],
+                "is_test": false,
+                "sensitive_categories": []
+            },
+            {
+                "path": "app/reports/revenue.py",
+                "imports_from": "app/shared/models.py",
+                "symbols": [
+                    "Order.total"
+                ],
+                "lines": [
+                    7
+                ],
+                "is_test": false,
+                "sensitive_categories": []
+            }
+        ],
+        "related_tests": [
+            {
+                "path": "tests/orders/test_create.py",
+                "for_file": "app/orders/create.py",
+                "reason": "imports",
+                "updated": false
+            },
+            {
+                "path": "tests/billing/test_invoice.py",
+                "for_file": "app/shared/models.py",
+                "reason": "imports",
+                "updated": false
+            },
+            {
+                "path": "tests/orders/test_create.py",
+                "for_file": "app/shared/models.py",
+                "reason": "imports",
+                "updated": false
+            }
+        ],
+        "untested_changes": [
+            "app/orders/create.py",
+            "app/shared/models.py"
+        ],
+        "sensitive_files": [],
+        "package_importers": {},
+        "graph_stats": {
+            "files_parsed": 19,
+            "parse_failures": 0,
+            "truncated": false,
+            "edges": 9,
+            "languages": {
+                "python": 19
+            }
+        },
+        "notes": [
+            "Reachability is import-level, not call-graph."
+        ]
+    },
+    "risk_groups": [
+        {
+            "id": "RG1",
+            "rule_id": "interface.stale_dependents",
+            "title": "Changed interface with stale dependents",
+            "explanation": "Callers that were not updated still use the old interface and related tests were not updated.",
+            "finding_ids": [
+                "F1",
+                "F2"
+            ],
+            "severity": "high"
+        }
+    ],
+    "reviews": [],
+    "human_override": null,
+    "simulated": [
+        "The repository is a small synthetic Python application written for this scenario.",
+        "The stale readers are intentional: they are the failure this scenario demonstrates."
+    ],
+    "policy_hash": "sha256:ead835eff8a6058b37d4a5f8898cff2fc6a7fc7d510d18f58707f75bde69b6ad",
+    "engine_version": "0.1.0"
+}

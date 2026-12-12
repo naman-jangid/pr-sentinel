@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.schemas.enums import Verdict
+
 InsightType = Literal[
     "intent_mismatch",
     "breaking_change",
@@ -67,12 +69,12 @@ class AIResult(BaseModel):
     model: str
     prompt_version: str
     pr_intent_summary: str
-    intent_alignment: str
+    intent_alignment: Literal["aligned", "partially_aligned", "misaligned", "unclear"]
     insights: list[ValidatedInsight]  # validated AND rejected (rejected hidden in UI by default)
     recommended_actions: list[str]
     uncertainty_notes: list[str]
     rejected_claims: int
-    escalated_to: str | None = None  # verdict the AI raised the result to, if any
+    escalated_to: Verdict | None = None  # verdict the AI raised the result to, if any
     escalation_insight_ids: list[str] = Field(default_factory=list)
     usage: TokenUsage = Field(default_factory=TokenUsage)
     context_truncated: bool = False

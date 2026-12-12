@@ -1,0 +1,521 @@
+{
+    "analysis": {
+        "id": "04ad1e64-b48d-4d6b-8851-515f779b5a87",
+        "status": "completed",
+        "completeness": "full",
+        "error": null,
+        "pr": {
+            "source_type": "fixture",
+            "url": null,
+            "owner": null,
+            "repo": null,
+            "number": null,
+            "scenario_key": "clean-refactor",
+            "title": "Extract shared helpers in formatting utilities",
+            "author": "fixture-author",
+            "base_ref": "main",
+            "head_ref": "refactor/formatting-helpers",
+            "head_sha": "f021b667e0755ef2426e7b05c77aee7bee26afb6"
+        },
+        "steps": [
+            {
+                "node": "ingest_pr",
+                "label": "Fetch pull request",
+                "status": "succeeded",
+                "started_at": "2026-12-12T15:46:08.321271Z",
+                "finished_at": "2026-12-12T15:46:08.328744Z",
+                "duration_ms": 7,
+                "message": "Synthetic scenario 'clean-refactor'"
+            },
+            {
+                "node": "prepare_workspace",
+                "label": "Prepare isolated workspace",
+                "status": "succeeded",
+                "started_at": "2026-12-12T15:46:08.330551Z",
+                "finished_at": "2026-12-12T15:46:08.384172Z",
+                "duration_ms": 53,
+                "message": null
+            },
+            {
+                "node": "analyze_diff",
+                "label": "Analyse diff",
+                "status": "succeeded",
+                "started_at": "2026-12-12T15:46:08.386229Z",
+                "finished_at": "2026-12-12T15:46:08.410939Z",
+                "duration_ms": 24,
+                "message": "2 files, +109/-25"
+            },
+            {
+                "node": "run_semgrep",
+                "label": "Semgrep (SAST)",
+                "status": "succeeded",
+                "started_at": "2026-12-12T15:46:08.414910Z",
+                "finished_at": "2026-12-12T15:46:42.545364Z",
+                "duration_ms": 34130,
+                "message": "0 finding(s)"
+            },
+            {
+                "node": "run_gitleaks",
+                "label": "Gitleaks (secrets)",
+                "status": "succeeded",
+                "started_at": "2026-12-12T15:46:08.414285Z",
+                "finished_at": "2026-12-12T15:46:10.081361Z",
+                "duration_ms": 1667,
+                "message": "0 finding(s)"
+            },
+            {
+                "node": "analyze_dependency_changes",
+                "label": "Dependency changes",
+                "status": "skipped",
+                "started_at": "2026-12-12T15:46:08.413750Z",
+                "finished_at": "2026-12-12T15:46:08.418472Z",
+                "duration_ms": 4,
+                "message": "No supported dependency manifests or lockfiles changed"
+            },
+            {
+                "node": "run_osv",
+                "label": "OSV-Scanner (known vulnerabilities)",
+                "status": "skipped",
+                "started_at": "2026-12-12T15:46:42.550715Z",
+                "finished_at": "2026-12-12T15:46:42.565746Z",
+                "duration_ms": 15,
+                "message": "No lockfile changed in this PR"
+            },
+            {
+                "node": "run_guarddog",
+                "label": "GuardDog (package behaviour)",
+                "status": "skipped",
+                "started_at": "2026-12-12T15:46:42.550571Z",
+                "finished_at": "2026-12-12T15:46:42.566041Z",
+                "duration_ms": 15,
+                "message": "No added or changed packages"
+            },
+            {
+                "node": "fetch_package_metadata",
+                "label": "Package registry metadata",
+                "status": "skipped",
+                "started_at": "2026-12-12T15:46:42.550403Z",
+                "finished_at": "2026-12-12T15:46:42.565445Z",
+                "duration_ms": 15,
+                "message": "No added or changed packages"
+            },
+            {
+                "node": "build_import_graph",
+                "label": "Import graph",
+                "status": "succeeded",
+                "started_at": "2026-12-12T15:46:08.414123Z",
+                "finished_at": "2026-12-12T15:46:08.419425Z",
+                "duration_ms": 5,
+                "message": "7 source file(s) loaded"
+            },
+            {
+                "node": "calculate_blast_radius",
+                "label": "Blast radius",
+                "status": "succeeded",
+                "started_at": "2026-12-12T15:46:42.550124Z",
+                "finished_at": "2026-12-12T15:46:42.564847Z",
+                "duration_ms": 14,
+                "message": "1 dependent(s), 0 stale, 0 untested change(s)"
+            },
+            {
+                "node": "correlate_findings",
+                "label": "Correlate findings",
+                "status": "succeeded",
+                "started_at": "2026-12-12T15:46:42.568713Z",
+                "finished_at": "2026-12-12T15:46:42.573781Z",
+                "duration_ms": 5,
+                "message": "0 finding(s) in 0 risk group(s)"
+            },
+            {
+                "node": "calculate_risk_score",
+                "label": "Risk scoring",
+                "status": "succeeded",
+                "started_at": "2026-12-12T15:46:42.574812Z",
+                "finished_at": "2026-12-12T15:46:42.575968Z",
+                "duration_ms": 1,
+                "message": "LOW_RISK (score 0)"
+            },
+            {
+                "node": "contextual_llm_analysis",
+                "label": "AI contextual reasoning",
+                "status": "skipped",
+                "started_at": "2026-12-12T15:46:42.578146Z",
+                "finished_at": "2026-12-12T15:46:42.578146Z",
+                "duration_ms": 0,
+                "message": "Skipped: not implemented"
+            },
+            {
+                "node": "validate_evidence",
+                "label": "Evidence validation",
+                "status": "skipped",
+                "started_at": "2026-12-12T15:46:42.579721Z",
+                "finished_at": "2026-12-12T15:46:42.579721Z",
+                "duration_ms": 0,
+                "message": "Skipped: not implemented"
+            },
+            {
+                "node": "generate_report",
+                "label": "Generate report",
+                "status": "succeeded",
+                "started_at": "2026-12-12T15:46:42.580595Z",
+                "finished_at": "2026-12-12T15:46:42.585819Z",
+                "duration_ms": 5,
+                "message": "Report saved"
+            }
+        ],
+        "final_verdict": "LOW_RISK",
+        "risk_score": 0,
+        "is_demo": true,
+        "created_at": "2026-12-12T15:46:08.288356Z",
+        "started_at": "2026-12-12T15:46:08.302252Z",
+        "completed_at": "2026-12-12T15:46:42.583137Z"
+    },
+    "verdict": {
+        "final": "LOW_RISK",
+        "deterministic": "LOW_RISK",
+        "ai_adjusted": null,
+        "human_override": null
+    },
+    "assessment": {
+        "score": 0.0,
+        "display_score": 0,
+        "band": "LOW_RISK",
+        "dimensions": [
+            {
+                "key": "vulnerability_severity",
+                "label": "Vulnerability severity",
+                "weight": 0.25,
+                "score": 0.0,
+                "contribution": 0.0,
+                "driver_finding_ids": [],
+                "computed": true
+            },
+            {
+                "key": "exploitability",
+                "label": "Exploitability / reachability",
+                "weight": 0.2,
+                "score": 0.0,
+                "contribution": 0.0,
+                "driver_finding_ids": [],
+                "computed": true
+            },
+            {
+                "key": "dependency_reputation",
+                "label": "Dependency reputation",
+                "weight": 0.2,
+                "score": 0.0,
+                "contribution": 0.0,
+                "driver_finding_ids": [],
+                "computed": true
+            },
+            {
+                "key": "code_change",
+                "label": "Code change risk",
+                "weight": 0.15,
+                "score": 0.0,
+                "contribution": 0.0,
+                "driver_finding_ids": [],
+                "computed": true
+            },
+            {
+                "key": "secret_exposure",
+                "label": "Secret exposure",
+                "weight": 0.1,
+                "score": 0.0,
+                "contribution": 0.0,
+                "driver_finding_ids": [],
+                "computed": true
+            },
+            {
+                "key": "cicd_config",
+                "label": "CI/CD and configuration",
+                "weight": 0.1,
+                "score": 0.0,
+                "contribution": 0.0,
+                "driver_finding_ids": [],
+                "computed": true
+            }
+        ],
+        "triggers": [],
+        "coverage": {
+            "level": "high",
+            "analysed": [
+                "Gitleaks (secrets) 8.30.1",
+                "Semgrep (SAST) 1.189.0"
+            ],
+            "not_analysed": [],
+            "notes": []
+        },
+        "packages": [],
+        "deterministic_verdict": "LOW_RISK",
+        "ai_adjusted_verdict": null,
+        "final_verdict": "LOW_RISK"
+    },
+    "summary": {
+        "deterministic": "Verdict: Low risk. The PR changes 2 file(s) (+109/-25). Findings introduced by this PR: 0 (none). No significant risks were detected within the analysis performed.",
+        "ai": null,
+        "recommended_actions": []
+    },
+    "findings": [],
+    "scanner_runs": [
+        {
+            "scanner": "gitleaks",
+            "status": "succeeded",
+            "tool_version": "8.30.1",
+            "started_at": "2026-12-12T15:46:09.801264Z",
+            "duration_ms": 279,
+            "exit_code": 0,
+            "findings_count": 0,
+            "targets_count": null,
+            "applicable": true,
+            "reason": null
+        },
+        {
+            "scanner": "semgrep",
+            "status": "succeeded",
+            "tool_version": "1.189.0",
+            "started_at": "2026-12-12T15:46:09.804616Z",
+            "duration_ms": 32740,
+            "exit_code": 0,
+            "findings_count": 0,
+            "targets_count": 2,
+            "applicable": true,
+            "reason": null
+        },
+        {
+            "scanner": "registry_metadata",
+            "status": "skipped",
+            "tool_version": null,
+            "started_at": null,
+            "duration_ms": null,
+            "exit_code": null,
+            "findings_count": 0,
+            "targets_count": null,
+            "applicable": false,
+            "reason": "No added or changed packages"
+        },
+        {
+            "scanner": "guarddog",
+            "status": "skipped",
+            "tool_version": "3.2.0",
+            "started_at": null,
+            "duration_ms": null,
+            "exit_code": null,
+            "findings_count": 0,
+            "targets_count": null,
+            "applicable": false,
+            "reason": "No added or changed packages"
+        },
+        {
+            "scanner": "osv_scanner",
+            "status": "skipped",
+            "tool_version": "2.7.1",
+            "started_at": "2026-12-12T15:46:42.565673Z",
+            "duration_ms": 0,
+            "exit_code": null,
+            "findings_count": 0,
+            "targets_count": 0,
+            "applicable": false,
+            "reason": "No lockfile changed in this PR"
+        }
+    ],
+    "changed_files": [
+        {
+            "path": "app/utils/formatting.py",
+            "previous_path": null,
+            "status": "modified",
+            "additions": 73,
+            "deletions": 25,
+            "is_binary": false,
+            "language": "python",
+            "is_test": false,
+            "is_generated": false,
+            "is_manifest": false,
+            "is_lockfile": false,
+            "sensitive_categories": []
+        },
+        {
+            "path": "tests/test_formatting.py",
+            "previous_path": null,
+            "status": "modified",
+            "additions": 36,
+            "deletions": 0,
+            "is_binary": false,
+            "language": "python",
+            "is_test": true,
+            "is_generated": false,
+            "is_manifest": false,
+            "is_lockfile": false,
+            "sensitive_categories": []
+        }
+    ],
+    "limitations": [
+        "Tests were not executed: PR Sentinel never runs code from analysed repositories.",
+        "Findings reflect only the scanners and rules listed under Coverage; issues outside their rules are not detected.",
+        "LOW RISK means no significant risk was detected in the analysis performed. It does not mean the change is secure."
+    ],
+    "ai": {
+        "status": "skipped",
+        "skip_reason": "not_implemented",
+        "error": null,
+        "result": null
+    },
+    "dependency_changes": [],
+    "blast_radius": {
+        "changed_nodes": [
+            "app/utils/formatting.py",
+            "tests/test_formatting.py"
+        ],
+        "dependents": [
+            {
+                "path": "app/reports/summary.py",
+                "depth": 1,
+                "via_path": [
+                    "app/reports/summary.py",
+                    "app/utils/formatting.py"
+                ],
+                "is_test": false,
+                "sensitive_categories": []
+            }
+        ],
+        "changed_symbols": [
+            {
+                "file_path": "app/utils/formatting.py",
+                "name": "ELLIPSIS",
+                "kind": "variable",
+                "change": "added",
+                "before": null,
+                "after": "ELLIPSIS"
+            },
+            {
+                "file_path": "app/utils/formatting.py",
+                "name": "center",
+                "kind": "function",
+                "change": "added",
+                "before": null,
+                "after": "def center(text: str, width: int) -> str"
+            },
+            {
+                "file_path": "app/utils/formatting.py",
+                "name": "format_bytes",
+                "kind": "function",
+                "change": "added",
+                "before": null,
+                "after": "def format_bytes(size: int) -> str"
+            },
+            {
+                "file_path": "app/utils/formatting.py",
+                "name": "format_compact",
+                "kind": "function",
+                "change": "added",
+                "before": null,
+                "after": "def format_compact(count: int) -> str"
+            },
+            {
+                "file_path": "app/utils/formatting.py",
+                "name": "format_duration",
+                "kind": "function",
+                "change": "added",
+                "before": null,
+                "after": "def format_duration(seconds: int) -> str"
+            },
+            {
+                "file_path": "app/utils/formatting.py",
+                "name": "format_key_value",
+                "kind": "function",
+                "change": "added",
+                "before": null,
+                "after": "def format_key_value(pairs: dict[str, str], key_width: int=12) -> str"
+            },
+            {
+                "file_path": "app/utils/formatting.py",
+                "name": "format_table_header",
+                "kind": "function",
+                "change": "added",
+                "before": null,
+                "after": "def format_table_header(titles: list[str], widths: list[int]) -> str"
+            },
+            {
+                "file_path": "tests/test_formatting.py",
+                "name": "test_center",
+                "kind": "function",
+                "change": "added",
+                "before": null,
+                "after": "def test_center() -> None"
+            },
+            {
+                "file_path": "tests/test_formatting.py",
+                "name": "test_format_bytes",
+                "kind": "function",
+                "change": "added",
+                "before": null,
+                "after": "def test_format_bytes() -> None"
+            },
+            {
+                "file_path": "tests/test_formatting.py",
+                "name": "test_format_compact",
+                "kind": "function",
+                "change": "added",
+                "before": null,
+                "after": "def test_format_compact() -> None"
+            },
+            {
+                "file_path": "tests/test_formatting.py",
+                "name": "test_format_duration",
+                "kind": "function",
+                "change": "added",
+                "before": null,
+                "after": "def test_format_duration() -> None"
+            },
+            {
+                "file_path": "tests/test_formatting.py",
+                "name": "test_format_key_value",
+                "kind": "function",
+                "change": "added",
+                "before": null,
+                "after": "def test_format_key_value() -> None"
+            },
+            {
+                "file_path": "tests/test_formatting.py",
+                "name": "test_table_header",
+                "kind": "function",
+                "change": "added",
+                "before": null,
+                "after": "def test_table_header() -> None"
+            }
+        ],
+        "stale_dependents": [],
+        "related_tests": [
+            {
+                "path": "tests/test_formatting.py",
+                "for_file": "app/utils/formatting.py",
+                "reason": "imports",
+                "updated": true
+            }
+        ],
+        "untested_changes": [],
+        "sensitive_files": [],
+        "package_importers": {},
+        "graph_stats": {
+            "files_parsed": 7,
+            "parse_failures": 0,
+            "truncated": false,
+            "edges": 2,
+            "languages": {
+                "python": 7
+            }
+        },
+        "notes": [
+            "Reachability is import-level, not call-graph."
+        ]
+    },
+    "risk_groups": [],
+    "reviews": [],
+    "human_override": null,
+    "simulated": [
+        "The repository is a small synthetic Python application written for this scenario.",
+        "A LOW_RISK verdict means no significant risks were detected in the analysis performed, not that the change is secure."
+    ],
+    "policy_hash": "sha256:ead835eff8a6058b37d4a5f8898cff2fc6a7fc7d510d18f58707f75bde69b6ad",
+    "engine_version": "0.1.0"
+}

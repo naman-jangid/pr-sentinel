@@ -249,6 +249,9 @@ async def test_demo_scenarios_end_to_end(
             0.8384, abs=1e-4
         )
         assert report["analysis"]["risk_score"] == 45
+        grouped = {f["display_id"]: f["risk_group_ids"] for f in report["findings"]}
+        for group in report["risk_groups"]:
+            assert all(group["id"] in grouped[fid] for fid in group["finding_ids"])
 
 
 async def test_review_rescore_and_override(api: Any, stub_gitleaks: None) -> None:

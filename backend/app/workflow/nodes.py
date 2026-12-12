@@ -535,6 +535,14 @@ class Nodes:
         ]
         findings = normalize(attach_reach(raw, br, changes, categories))
         groups = risk_groups(findings, br)
+        membership: dict[str, list[str]] = {}
+        for group in groups:
+            for fid in group.finding_ids:
+                membership.setdefault(fid, []).append(group.id)
+        findings = [
+            f.model_copy(update={"risk_group_ids": membership.get(f.display_id, [])})
+            for f in findings
+        ]
         return NodeResult(
             update={
                 "findings": findings,
@@ -666,9 +674,7 @@ class Nodes:
             recommended_actions=raw.recommended_actions,
             uncertainty_notes=raw.uncertainty_notes,
             rejected_claims=rejected,
-            escalated_to=assessment.ai_adjusted_verdict.value
-            if assessment.ai_adjusted_verdict
-            else None,
+            escalated_to=assessment.ai_adjusted_verdict,
             escalation_insight_ids=[i.id for i in drivers],
             usage=state.get("ai_usage") or TokenUsage(),
             context_truncated=ctx.truncated,

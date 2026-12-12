@@ -5,7 +5,7 @@ BACKEND := cd backend &&
 FRONTEND := cd frontend &&
 
 .DEFAULT_GOAL := help
-.PHONY: help env up down logs ps db dev-backend dev-frontend migrate test test-backend test-frontend test-scanners demo-secret demo-all lint fmt clean
+.PHONY: help env up down logs ps db dev-backend dev-frontend migrate test test-backend test-frontend test-scanners demo-secret demo-all eval lint fmt clean
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -49,6 +49,11 @@ test-frontend: ## Frontend unit tests
 test-scanners: ## Scanner integration tests inside the backend container
 	$(COMPOSE) run --rm --no-deps --entrypoint "" backend pytest -m scanners -p no:cacheprovider
 
+eval: ## Evaluation harness: every labelled fixture, 3 modes, real pipeline -> eval-results/ + docs/evaluation.md
+	mkdir -p eval-results
+	$(COMPOSE) run --rm --entrypoint "" -v "$(CURDIR)/eval-results:/eval-results" backend python -m evaluation.run --out /eval-results
+	python3 backend/evaluation/publish.py eval-results/latest.md docs/evaluation.md
+
 demo-secret: ## Run the leaked-secret demo through the running API (needs `make up`)
 	python3 scripts/demo.py leaked-secret
 
@@ -56,7 +61,7 @@ demo-all: ## Run every demo scenario through the running API (needs `make up`)
 	python3 scripts/demo.py
 
 lint: ## Ruff + mypy + eslint + tsc
-	$(BACKEND) uv run ruff check . && uv run ruff format --check . && uv run mypy app
+	$(BACKEND) uv run ruff check . && uv run ruff format --check . && uv run mypy app evaluation
 	$(FRONTEND) pnpm lint && pnpm typecheck
 
 fmt: ## Auto-format backend code

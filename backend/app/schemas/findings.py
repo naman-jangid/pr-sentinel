@@ -68,7 +68,7 @@ class Finding(BaseModel):
     introduced: Introduced = Introduced.UNKNOWN
     evidence: list[EvidenceRef] = Field(min_length=1)
     remediation: str | None = None
-    risk_group_ids: list[uuid.UUID] = Field(default_factory=list)
+    risk_group_ids: list[str] = Field(default_factory=list)  # "RG1", see RiskGroup.id
     review_status: ReviewStatus = ReviewStatus.UNREVIEWED
     ai_validation: Literal["validated", "rejected"] | None = None
     # Risk-model item value for heuristic findings (section 7); None = severity x confidence.

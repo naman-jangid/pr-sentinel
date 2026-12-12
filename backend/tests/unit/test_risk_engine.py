@@ -160,3 +160,29 @@ def test_template_summary_names_verdict_and_action() -> None:
     assert summary.deterministic.startswith("Verdict: Block.")
     assert "rotate" in summary.recommended_actions[0].text
     assert summary.recommended_actions[0].finding_ids == ["F1"]
+
+
+def test_heuristic_and_scanner_on_same_line_stay_separate() -> None:
+    from app.risk_engine.normalize import normalize
+    from app.schemas.enums import (
+        Category,
+        Confidence,
+        Introduced,
+        Provenance,
+        ScannerName,
+        Severity,
+    )
+    from app.schemas.findings import EvidenceRef, Finding
+
+    def mk(prov: Provenance, source: ScannerName, rule: str) -> Finding:
+        return Finding(
+            fingerprint=rule, provenance=prov, sources=[source], rule_id=rule,
+            category=Category.CI_CD, severity=Severity.MEDIUM, confidence=Confidence.MEDIUM,
+            title=rule, description="t", file_path=".github/workflows/ci.yml", line_start=9,
+            introduced=Introduced.INTRODUCED,
+            evidence=[EvidenceRef(kind="heuristic", source=source, detail="t")],
+        )  # fmt: skip
+
+    out = normalize([mk(Provenance.SCANNER, ScannerName.SEMGREP, "mutable-tag"),
+                     mk(Provenance.HEURISTIC, ScannerName.SENTINEL_RULES, "ci.unpinned_action")])  # fmt: skip
+    assert sorted(f.rule_id or "" for f in out) == ["ci.unpinned_action", "mutable-tag"]

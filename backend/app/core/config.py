@@ -41,7 +41,7 @@ class Settings(BaseSettings):
     semgrep_rules_dir: Path | None = None  # vendored community rules (set in the container image)
     max_concurrent_analyses: int = Field(default=2, ge=1, le=16)
     max_queued_analyses: int = Field(default=20, ge=0, le=500)
-    rate_limit_per_hour: int = Field(default=10, ge=1)
+    rate_limit_per_hour: int = Field(default=30, ge=1)
     enable_analysis_listing: bool | None = None
 
     max_repo_size_mb: int = Field(default=300, ge=1)
