@@ -1,0 +1,14 @@
+{
+  "name": "pixelweave-native",
+  "version": "3.2.1",
+  "description": "Image resizing with prebuilt native bindings (synthetic fixture package).",
+  "main": "index.js",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/example-org/pixelweave-native.git"
+  },
+  "scripts": {
+    "postinstall": "node install/select-binary.js"
+  }
+}

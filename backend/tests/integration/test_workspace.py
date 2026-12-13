@@ -1,6 +1,7 @@
 """Workspace materialisation through real (local) git — no network."""
 
 import json
+import os
 import uuid
 from pathlib import Path
 
@@ -146,3 +147,21 @@ def test_scenario_keys_are_validated() -> None:
     with pytest.raises(IngestionError):
         load_scenario(REPO_FIXTURES, "../etc")
     assert any(s.key == "leaked-secret" for s in list_scenarios(REPO_FIXTURES))
+
+
+async def test_same_size_same_mtime_edit_is_in_the_diff(tmp_path: Path) -> None:
+    """copytree preserves mtimes: a same-size change must not hide behind git's stat cache."""
+    root = tmp_path / "fx"
+    _write_fixture(root, "stat", {})
+    base, head = root / "stat" / "base" / "app.py", root / "stat" / "head" / "app.py"
+    stamp = (1_700_000_000, 1_700_000_000)
+    os.utime(base, stamp)
+    os.utime(head, stamp)
+    settings = make_settings(workspace_root=tmp_path / "ws", fixtures_root=root)
+    dirs = create_workspace(settings, uuid.uuid4())
+    try:
+        await materialize_fixture(root, load_scenario(root, "stat"), dirs)
+        _workspace, diff = await finalize_workspace(dirs, settings)
+        assert {f.path: f.status for f in diff.files} == {"app.py": "modified"}
+    finally:
+        remove_workspace(dirs.root)

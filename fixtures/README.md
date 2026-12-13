@@ -2,7 +2,9 @@
 
 Synthetic PR scenarios used by the demo and the evaluation harness. Everything here is invented:
 package names do not exist on npm or PyPI, hosts are `*.example.invalid`, and secret-shaped values are
-generated at run time from `__PRS_SYNTHETIC_*__` placeholders (never stored literally).
+generated at run time from `__PRS_SYNTHETIC_*__` placeholders (never stored literally). The one
+exception is `real-cve-dependency`: it pins the real npm package `lodash` at 4.17.20 so that
+OSV-Scanner reports its real, published advisories.
 Nothing in a scenario is ever executed, built or installed.
 
 ## Layout
@@ -33,5 +35,10 @@ Nothing in a scenario is ever executed, built or installed.
 | benign-dependency-bump | benign | LOW_RISK | no |
 | test-fixture-secret | secrets | REVIEW_REQUIRED | no |
 | typosquat-pypi | supply_chain | REVIEW_REQUIRED | yes |
+| prompt-injection | prompt_injection | REVIEW_REQUIRED | yes |
+| intent-mismatch | intent_mismatch | REVIEW_REQUIRED | yes |
+| migration-drop-column | migration | HIGH_RISK (REVIEW_REQUIRED acceptable) | yes |
+| legit-postinstall | benign | LOW_RISK | no |
+| real-cve-dependency | vulnerable_dependency | HIGH_RISK (REVIEW_REQUIRED acceptable) | yes |
 
 `LOW_RISK` never means "secure". New scenarios start with `"demo": false`.

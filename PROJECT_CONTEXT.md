@@ -2,7 +2,7 @@
 
 > A concise hand-off file for switching between Claude Code, Cursor and other agents. Keep it current: update it at the end of every task.
 
-**Last updated:** 2026-12-13 — runtime upgrade (Python 3.15.3, uv 0.13.15) on top of T1–T11; all local commits, nothing pushed
+**Last updated:** 2026-12-13 — runtime upgrade, 5 more fixtures (17 total), dark mode; all local commits, nothing pushed
 **Milestone:** working, demonstrable MVP by **Wednesday 2026-12-16**
 
 ## Vision
@@ -94,7 +94,7 @@ The MVP is functionally complete: `make up` → http://localhost:3000.
 - **Pipeline:** every node is real. Semgrep, Gitleaks, OSV-Scanner, GuardDog, registry metadata, dependency diff, import graph and blast radius, heuristics, correlation, full scoring, AI routing, and Gemini with evidence validation.
 - **Reviews:** `POST /analyses/{id}/reviews`. Finding decisions and verdict overrides re-score the stored findings.
 - **UI:** full report: why this verdict, dimensions, findings with a deep-linked sheet, dependencies, blast radius, AI panel, reviews, coverage, and a read-only policy page.
-- **Evaluation:** `make eval` runs 12 labelled synthetic scenarios in 3 modes and writes `docs/evaluation.md`. The LLM mode is skipped until Gemini is configured.
+- **Evaluation:** `make eval` runs 17 labelled scenarios in 3 modes and writes `docs/evaluation.md`. Run 20261213T054839Z (deterministic): precision 1.00, recall 0.92, FPR 0, exact 0.82, acceptable 0.94, 0 must-not violations. The scanner-only baseline: recall 0.69, exact 0.53. The LLM mode is skipped until Gemini is configured.
 - **Demos:** `make demo-all` gives trojan-horse HIGH_RISK, silent-breaker HIGH_RISK, clean-refactor LOW_RISK and leaked-secret BLOCK. The real PR pallets/markupsafe#538 gives LOW_RISK (score 10, coverage high).
 
 **Not verified (needs the user):**
@@ -118,7 +118,9 @@ The MVP is functionally complete: `make up` → http://localhost:3000.
 - **Dedup changed:** code findings now dedupe only within the same provenance, so a heuristic on a scanner-flagged line stays separate. This keeps provenance distinguishable and keeps floor F6 working.
 - **Pre-existing backlog:** pre-existing items collapse to one per dimension (calibrated on markupsafe#538, which has 57 pre-existing dev-lockfile advisories).
 - **Gemini schema:** `responseJsonSchema` is sent first. On HTTP 400 the adapter retries without it, since the output is validated locally either way. Behaviour against the live API is unverified.
-- **Fixture gaps:** the plan's prompt-injection, intent-mismatch ("typo fix" that changes auth), migration-drops-column, legitimate-postinstall and real-CVE-bump fixtures are not built yet. The prompt-injection one matters for LLM-mode evaluation.
+- **Fixtures complete (2026-12-13):** prompt-injection, intent-mismatch, migration-drop-column, legit-postinstall and real-cve-dependency were added. migration-drop-column is a known false negative (LOW_RISK against a HIGH_RISK label): F4 does not cover migrations. That is decision (c) for the user.
+- **Fixture materialiser bug (fixed 2026-12-13):** `copytree` kept source mtimes, so git's stat cache could hide a same-size edit (the PR showed 0 changed files). The index is now rebuilt from content (`read-tree --empty`), with a regression test.
+- **Dark mode** follows the OS `prefers-color-scheme` setting through CSS only. There is no toggle. Checked at 1366 and 1024 px with no horizontal overflow.
 - `RATE_LIMIT_PER_HOUR` now defaults to 30 for local demo rehearsal.
 
 - Compose sets `FORWARDED_ALLOW_IPS="*"` so the per-IP quota sees the browser's IP through the Next.js proxy. This is safe only because port 8000 binds to 127.0.0.1. Revisit before hosting.
@@ -135,7 +137,7 @@ The MVP is functionally complete: `make up` → http://localhost:3000.
 
 ## Pending (see TODO.md for the live list)
 
-User actions: add `GEMINI_API_KEY`/`GEMINI_MODEL` and run `make eval` for LLM-mode numbers; decide on the GitHub remote (CI is unverified until then); decide on F3. Agent work: the missing plan fixtures, a dark-mode UI check, demo rehearsal.
+User actions: run `brew upgrade uv && uv python install 3.15` (host tests); add `GEMINI_API_KEY`/`GEMINI_MODEL` and run `make eval` for LLM-mode numbers; decide on the GitHub remote (CI is unverified until then); decide on F3 and on F4 for migrations. Agent work: live Gemini fixes once a key exists, demo rehearsal.
 
 ## Current limitations (product, by design for MVP)
 

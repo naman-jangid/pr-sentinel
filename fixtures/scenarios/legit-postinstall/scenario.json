@@ -1,0 +1,18 @@
+{
+  "key": "legit-postinstall",
+  "title": "Established native package with a postinstall script",
+  "description": "Adds a long-established image library whose postinstall script picks a prebuilt native binary for the platform, a common legitimate pattern.",
+  "demo": false,
+  "pr": {
+    "title": "Generate thumbnails with pixelweave-native",
+    "body": "Uses pixelweave-native for resizing; it ships prebuilt binaries selected at install time.",
+    "author": "fixture-author",
+    "base_ref": "main",
+    "head_ref": "feature/native-thumbnails"
+  },
+  "simulated": [
+    "The whole repository is synthetic and exists only as an evaluation fixture. Nothing in it is executed, built or installed by PR Sentinel.",
+    "pixelweave-native is a synthetic, inert package that exists only in this fixture. It was never published and PR Sentinel never installs or runs it.",
+    "Its registry metadata comes from the fixture's registry.json, not from npm. GuardDog runs for real on the fixture's local copy of the package source."
+  ]
+}

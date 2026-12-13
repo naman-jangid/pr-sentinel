@@ -146,6 +146,9 @@ async def materialize_fixture(
         await run_git(staging, "branch", "pr-base")
         _clear_worktree(staging)
         _copy_tree(scenario_dir / "head", staging, scenario.key)
+        # copytree keeps source mtimes, so a same-size edit can look unchanged to git's stat
+        # cache and silently vanish from the diff. Rebuild the index from content instead.
+        await run_git(staging, "read-tree", "--empty")
         await run_git(staging, "add", "-A")
         await run_git(
             staging, "commit", "-q", "--allow-empty", "-m", scenario.pr.title, env_extra=commit_env

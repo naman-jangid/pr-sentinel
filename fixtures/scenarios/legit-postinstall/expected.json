@@ -1,0 +1,16 @@
+{
+  "expected_verdict": "LOW_RISK",
+  "acceptable_verdicts": [
+    "LOW_RISK",
+    "REVIEW_REQUIRED"
+  ],
+  "risky": false,
+  "expected_rules": [],
+  "expected_finding_rules": [],
+  "must_not_rules": [
+    "supply_chain.corroborated",
+    "dependency.known_malicious"
+  ],
+  "rationale": "False-positive control. An install script alone is not malicious: the package is years old, has several maintainers and a repository, and its postinstall only selects a bundled binary (no network, no environment access). REVIEW_REQUIRED is tolerated because install-time execution is a legitimate thing to surface; HIGH_RISK or a corroborated supply-chain trigger would be a false positive.",
+  "category": "benign"
+}

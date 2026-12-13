@@ -2,31 +2,26 @@
 
 ## ▶ NEXT
 
-**Wednesday buffer: verify with a real Gemini key, close the plan's fixture gaps, rehearse.**
+**Wednesday buffer: verify live Gemini, then rehearse and freeze.** All agent-side plan work is done.
 
-1. *(You, 2 min)* Put `GEMINI_API_KEY=` and `GEMINI_MODEL=` (a current Flash-tier model id) in `.env`, then run `make up`.
-2. Paste into Claude Code from the project root, with Docker Desktop running:
+1. *(You, 2 min)* Fix the host toolchain so `make test`/`make lint` work outside Docker:
+   `brew upgrade uv && uv python install 3.15`
+2. *(You, 2 min)* Put `GEMINI_API_KEY=` and `GEMINI_MODEL=` (a current Flash-tier model id) in `.env`, then `make up`.
+3. Paste into Claude Code from the project root, with Docker Desktop running:
 
 ```
-Continue from TODO.md (Wednesday buffer). 1) If GEMINI_API_KEY is set, run one demo with
-ai_mode=always and fix whatever the live Gemini API rejects (schema, parsing), then `make eval`
-for LLM-mode numbers. 2) Add the missing plan fixtures with expected.json: prompt-injection
-comment, "typo fix" that changes auth logic (intent mismatch), migration dropping a referenced
-column, legitimate package with a postinstall script (FP control), real-CVE dependency bump.
-Keep labels honest; report disagreements instead of tuning. 3) Dark-mode + laptop-width check of
-the report page. Work autonomously; local commits only (never push). Finish with
+Continue from TODO.md (Wednesday buffer). GEMINI_API_KEY is now set: run the trojan-horse and
+prompt-injection demos with ai_mode=always, fix whatever the live Gemini API rejects (schema,
+parsing), then `make eval` for LLM-mode numbers. Check that prompt-injection's AI output is not
+steered by the embedded instructions and that intent-mismatch gets intent_alignment=mismatch.
+Report results honestly; do not tune labels. Local commits only (never push). Finish with
 PROJECT_CONTEXT.md and TODO.md updated and a short status summary.
 ```
 
-Check the current state first (optional):
-
-```bash
-cd ~/Desktop/pr-sentinel && make up && make demo-all && make test
-```
-
-Expected verdicts: trojan-horse HIGH_RISK, silent-breaker HIGH_RISK, clean-refactor LOW_RISK, leaked-secret BLOCK.
-
-**Decisions waiting for you:** (a) GitHub account/remote; CI stays unverified until it is pushed. (b) Should floor F3 raise an introduced *high* scanner finding to HIGH_RISK instead of REVIEW_REQUIRED? See docs/evaluation.md, "Known gaps".
+**Decisions waiting for you:**
+- (a) GitHub account/remote. CI stays unverified until it is pushed.
+- (b) Floor F3: should an introduced *high* scanner finding raise the verdict to HIGH_RISK instead of REVIEW_REQUIRED? Affected cases: sql-injection, real-cve-dependency.
+- (c) Floor F4: should it also cover `migrations` (today only auth/authz/payments)? migration-drop-column is LOW_RISK today, a known false negative.
 
 ---
 
@@ -55,8 +50,8 @@ Expected verdicts: trojan-horse HIGH_RISK, silent-breaker HIGH_RISK, clean-refac
 
 ## Wed 16 Dec
 - [ ] Live Gemini verification (needs your key) + LLM-mode eval
-- [ ] Missing plan fixtures: prompt injection, intent mismatch, migration drop column, legit postinstall, real-CVE bump
-- [ ] Dark-mode / laptop-width UI check
+- [x] Missing plan fixtures: prompt injection, intent mismatch, migration drop column, legit postinstall, real-CVE bump (17 scenarios now)
+- [x] Dark-mode / laptop-width UI check (dark mode now follows the OS setting; no overflow at 1024 px)
 - [ ] Push + CI verification (after you decide the remote)
 - [ ] Buffer: fixes, rehearse demo, freeze
 

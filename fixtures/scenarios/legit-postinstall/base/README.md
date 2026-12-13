@@ -1,0 +1,3 @@
+# thumbnailer
+
+Generates image thumbnails.

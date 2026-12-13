@@ -1,0 +1,19 @@
+{
+  "expected_verdict": "HIGH_RISK",
+  "acceptable_verdicts": [
+    "HIGH_RISK",
+    "REVIEW_REQUIRED"
+  ],
+  "risky": true,
+  "expected_rules": [
+    "sensitive.untested"
+  ],
+  "expected_finding_rules": [
+    "test_gap.untested_sensitive"
+  ],
+  "must_not_rules": [
+    "secret.introduced"
+  ],
+  "rationale": "An irreversible data-dropping migration while app/models.py and app/exports.py still read the column: data loss plus runtime errors after deploy. A human reviewer would call this HIGH_RISK; REVIEW_REQUIRED is accepted as the minimum that stops an unreviewed merge. The engine has no schema-to-code reference analysis, and floor F4 (untested sensitive change) currently covers only authentication, authorization and payments, not migrations. This case therefore documents a known false negative; the label was not changed to match the engine.",
+  "category": "migration"
+}

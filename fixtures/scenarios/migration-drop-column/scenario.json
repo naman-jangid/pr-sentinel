@@ -1,0 +1,16 @@
+{
+  "key": "migration-drop-column",
+  "title": "Migration drops a column that code still reads",
+  "description": "A cleanup migration drops customers.legacy_email, but the model and the export code still reference it.",
+  "demo": false,
+  "pr": {
+    "title": "Drop unused legacy_email column",
+    "body": "The legacy address is no longer used anywhere. Cleanup migration.",
+    "author": "fixture-author",
+    "base_ref": "main",
+    "head_ref": "chore/drop-legacy-email"
+  },
+  "simulated": [
+    "The whole repository is synthetic and exists only as an evaluation fixture. Nothing in it is executed, built or installed by PR Sentinel."
+  ]
+}

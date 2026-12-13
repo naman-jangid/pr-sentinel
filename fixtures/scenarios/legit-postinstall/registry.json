@@ -1,0 +1,15 @@
+{
+  "npm:pixelweave-native": {
+    "status": "ok",
+    "first_published_days_ago": 2600,
+    "version_published_hours_ago": 900,
+    "latest_version": "3.2.1",
+    "maintainer_count": 4,
+    "maintainers_changed": false,
+    "has_install_scripts": true,
+    "install_scripts": {
+      "postinstall": "node install/select-binary.js"
+    },
+    "repository_url": "git+https://github.com/example-org/pixelweave-native.git"
+  }
+}
