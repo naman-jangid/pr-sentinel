@@ -107,7 +107,7 @@ The MVP is functionally complete: `make up` → http://localhost:3000.
   - Node 24 → 26 LTS
   - Postgres 16 → 18/19 (a major version needs a dump/restore or a volume reset)
   - TypeScript 5.9 → 7.0 (new native compiler; Next 16 compatibility unverified)
-- **Host Python tooling.** The host's uv 0.11.20 cannot install CPython 3.15.3; it falls back to a cached 3.15.0 *beta*, on which mypy segfaults. Fix: `brew upgrade uv && uv python install 3.15`. The container (3.15.3) is fully green.
+- **Host Python tooling (fixed 2026-12-13).** uv is now Homebrew's 0.13.15. The old copy was pip-installed into a since-removed Homebrew Python 3.10, so it could not be upgraded. The backend venv is on CPython 3.15.3, and the 3.15.0b2 beta is uninstalled. `make lint` and `make test` pass on the host.
 - **GuardDog makes outbound calls.** It contacts `packages.ecosyste.ms` to fetch popular-package lists for its typosquatting check, and was rate-limited (429) during an image build. Scanner subprocess traffic does not pass through `SafeHttpClient`; this is part of the D3 residual risk and is in scope for the post-MVP egress allowlist.
 - **Env-file inline comments (fixed 2026-12-13).** Docker Compose read `GEMINI_MODEL=   # note` as the value `# note`, which would have broken Gemini as soon as a key was set. The comment now sits on its own line, and config treats `#…` values as unset.
 
@@ -137,7 +137,7 @@ The MVP is functionally complete: `make up` → http://localhost:3000.
 
 ## Pending (see TODO.md for the live list)
 
-User actions: run `brew upgrade uv && uv python install 3.15` (host tests); add `GEMINI_API_KEY`/`GEMINI_MODEL` and run `make eval` for LLM-mode numbers; decide on the GitHub remote (CI is unverified until then); decide on F3 and on F4 for migrations. Agent work: live Gemini fixes once a key exists, demo rehearsal.
+User actions: add `GEMINI_API_KEY`/`GEMINI_MODEL` and run `make eval` for LLM-mode numbers; decide on the GitHub remote (CI is unverified until then); decide on F3 and on F4 for migrations. Agent work: live Gemini fixes once a key exists, demo rehearsal.
 
 ## Current limitations (product, by design for MVP)
 

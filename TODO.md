@@ -4,10 +4,8 @@
 
 **Wednesday buffer: verify live Gemini, then rehearse and freeze.** All agent-side plan work is done.
 
-1. *(You, 2 min)* Fix the host toolchain so `make test`/`make lint` work outside Docker:
-   `brew upgrade uv && uv python install 3.15`
-2. *(You, 2 min)* Put `GEMINI_API_KEY=` and `GEMINI_MODEL=` (a current Flash-tier model id) in `.env`, then `make up`.
-3. Paste into Claude Code from the project root, with Docker Desktop running:
+1. *(You, 2 min)* Put `GEMINI_API_KEY=` and `GEMINI_MODEL=` (a current Flash-tier model id) in `.env`, then `make up`.
+2. Paste into Claude Code from the project root, with Docker Desktop running:
 
 ```
 Continue from TODO.md (Wednesday buffer). GEMINI_API_KEY is now set: run the trojan-horse and
