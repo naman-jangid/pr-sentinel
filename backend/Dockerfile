@@ -87,6 +87,14 @@ ENV SEMGREP_RULES_DIR=/opt/semgrep-rules
 
 # --- Application -----------------------------------------------------------------------------
 RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin app
+
+# GuardDog refreshes its popular-package lists (typosquatting) when they are >30 days old and
+# writes them next to its code, which the non-root user cannot write: a successful refresh then
+# crashed every run. Give it a cache the app user owns, seeded from the lists bundled with it.
+ENV GUARDDOG_TOP_PACKAGES_CACHE_LOCATION=/var/cache/guarddog
+RUN mkdir -p /var/cache/guarddog \
+    && cp /opt/uv-tools/guarddog/lib/python3.*/site-packages/guarddog/analyzer/metadata/resources/* /var/cache/guarddog/ \
+    && chown -R app:app /var/cache/guarddog
 WORKDIR /app
 
 COPY pyproject.toml uv.lock .python-version ./

@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from app.scanners.runner import run_command
+from app.scanners.versions import TOOL_ENV
 from app.schemas.deps import DependencyChange
 
 TIMEOUT_S = 120.0
@@ -76,6 +77,7 @@ async def scan_package(
         timeout_s=TIMEOUT_S,
         cwd=work,
         home=work,
+        env_extra=TOOL_ENV,
         max_stdout=_MAX_REPORT_BYTES,
     )
     if result.error == "not_found":

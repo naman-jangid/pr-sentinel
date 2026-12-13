@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import re
 
 from app.scanners.runner import run_command
@@ -15,10 +16,16 @@ VERSION_COMMANDS: dict[ScannerKey, tuple[str, ...]] = {
     "guarddog": ("guarddog", "--version"),
 }
 
-# Tool-specific environment: no telemetry, no update checks.
+# Tool-specific environment: no telemetry, no update checks. GuardDog's writable list cache is
+# the only variable passed through from the backend's own environment (set in the Dockerfile).
 TOOL_ENV = {
     "SEMGREP_SEND_METRICS": "off",
     "SEMGREP_ENABLE_VERSION_CHECK": "0",
+    **{
+        key: value
+        for key in ("GUARDDOG_TOP_PACKAGES_CACHE_LOCATION",)
+        if (value := os.environ.get(key))
+    },
 }
 
 _VERSION_RE = re.compile(r"(\d+\.\d+\.\d+)")
