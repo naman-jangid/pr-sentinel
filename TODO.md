@@ -2,24 +2,19 @@
 
 ## ▶ NEXT
 
-**Wednesday buffer: verify live Gemini, then rehearse and freeze.** All agent-side plan work is done.
+**Rehearse and share.** All planned MVP work is done, Gemini is verified live, and the code is on GitHub.
 
-1. *(You, 2 min)* Put `GEMINI_API_KEY=` and `GEMINI_MODEL=` (a current Flash-tier model id) in `.env`, then `make up`.
-2. Paste into Claude Code from the project root, with Docker Desktop running:
+1. *(You, 15 min)* Rehearse with Docker Desktop running:
+   `make up && make demo-all`, then open http://localhost:3000. Walk through trojan-horse →
+   silent-breaker → clean-refactor → leaked-secret, and accept one risk to show re-scoring.
+2. *(You)* Share https://github.com/naman-jangid/pr-sentinel with the reviewer once CI is green.
+3. If anything breaks during rehearsal, paste into Claude Code:
 
 ```
-Continue from TODO.md (Wednesday buffer). GEMINI_API_KEY is now set: run the trojan-horse and
-prompt-injection demos with ai_mode=always, fix whatever the live Gemini API rejects (schema,
-parsing), then `make eval` for LLM-mode numbers. Check that prompt-injection's AI output is not
-steered by the embedded instructions and that intent-mismatch gets intent_alignment=mismatch.
-Report results honestly; do not tune labels. Local commits only (never push). Finish with
-PROJECT_CONTEXT.md and TODO.md updated and a short status summary.
+Continue from TODO.md. During the demo rehearsal <describe what happened>. Fix it with a test,
+keep CI green, commit and push to origin main (noreply author email only; never push tags).
+Finish with PROJECT_CONTEXT.md and TODO.md updated and a short status summary.
 ```
-
-**Decisions waiting for you:**
-- (a) GitHub account/remote. CI stays unverified until it is pushed.
-- (b) Floor F3: should an introduced *high* scanner finding raise the verdict to HIGH_RISK instead of REVIEW_REQUIRED? Affected cases: sql-injection, real-cve-dependency.
-- (c) Floor F4: should it also cover `migrations` (today only auth/authz/payments)? migration-drop-column is LOW_RISK today, a known false negative.
 
 ---
 
@@ -47,10 +42,10 @@ PROJECT_CONTEXT.md and TODO.md updated and a short status summary.
 - [x] **T11** README, CI workflow, demo script
 
 ## Wed 16 Dec
-- [ ] Live Gemini verification (needs your key) + LLM-mode eval
+- [x] Live Gemini verification + LLM-mode eval (gemini-3.8-flash, 2026-12-14)
 - [x] Missing plan fixtures: prompt injection, intent mismatch, migration drop column, legit postinstall, real-CVE bump (17 scenarios now)
 - [x] Dark-mode / laptop-width UI check (dark mode now follows the OS setting; no overflow at 1024 px)
-- [ ] Push + CI verification (after you decide the remote)
+- [x] Push + CI verification (github.com/naman-jangid/pr-sentinel, 2026-12-14)
 - [ ] Buffer: fixes, rehearse demo, freeze
 
 ## Cut line (drop in this order if behind)

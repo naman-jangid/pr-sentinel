@@ -143,7 +143,12 @@ def render_markdown(result: dict[str, Any]) -> str:
         ("Must-not trigger violations", lambda m: _fmt(m["must_not_violations"])),
         ("Latency p50 / p95 (s)", lambda m: f"{_fmt(m['latency_p50_s'])} / "
                                             f"{_fmt(m['latency_p95_s'])}"),
-        ("Tokens in / out", lambda m: f"{_fmt(m['tokens_in'])} / {_fmt(m['tokens_out'])}"),
+        ("AI calls succeeded / failed", lambda m: f"{_fmt(m['ai_succeeded'])} / "
+                                                  f"{_fmt(m['ai_failed'])}"),
+        ("AI insights validated / rejected", lambda m: f"{_fmt(m['ai_validated'])} / "
+                                                       f"{_fmt(m['ai_rejected'])}"),
+        ("Tokens in / out (out includes thinking)", lambda m: f"{_fmt(m['tokens_in'])} / "
+                                                              f"{_fmt(m['tokens_out'])}"),
     ]  # fmt: skip
     for name, fn in metrics:
         lines.append(f"| {name} | " + " | ".join(fn(m) for m in result["summary"]) + " |")
@@ -173,7 +178,9 @@ async def evaluate(out_dir: Path, modes: list[str]) -> dict[str, Any]:
     db = Database(settings.database_url)
     http = SafeHttpClient()
     registry_http = SafeHttpClient(timeout_s=20.0, max_bytes=REGISTRY_MAX_BYTES)
-    llm_http = SafeHttpClient(timeout_s=settings.llm_timeout_s, max_bytes=2 * 1024 * 1024)
+    llm_http = SafeHttpClient(
+        timeout_s=settings.llm_timeout_s, connect_timeout_s=20.0, max_bytes=2 * 1024 * 1024
+    )
     llm: LLMProvider | None = None
     if settings.gemini_api_key is not None and settings.gemini_model is not None:
         llm = GeminiProvider(llm_http, settings.gemini_api_key, settings.gemini_model,

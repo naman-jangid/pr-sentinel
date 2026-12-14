@@ -303,8 +303,9 @@ class _StubLLM:
     name = "stub"
     model = "stub-model"
 
-    def __init__(self, fail: bool = False) -> None:
+    def __init__(self, fail: bool = False, hang_s: float = 0.0) -> None:
         self.fail = fail
+        self.hang_s = hang_s
         self.prompts: list[str] = []
 
     async def generate_structured(self, system: str, user: str, schema: Any) -> Any:
@@ -312,6 +313,10 @@ class _StubLLM:
         from app.schemas.ai import TokenUsage
 
         self.prompts.append(user)
+        if self.hang_s:
+            import asyncio
+
+            await asyncio.sleep(self.hang_s)
         if self.fail:
             raise LLMError("http_error", "HTTP 503")
         data = {
@@ -362,3 +367,17 @@ async def test_ai_failure_keeps_deterministic_verdict(api: Any, stub_gitleaks: N
     assert report["analysis"]["status"] == "completed"
     assert report["ai"]["status"] == "failed" and "http_error" in report["ai"]["error"]
     assert report["verdict"]["final"] == "HIGH_RISK" and report["verdict"]["ai_adjusted"] is None
+
+
+async def test_slow_ai_cannot_fail_the_analysis(
+    tmp_path: Path, migrated_database_url: str, stub_gitleaks: None
+) -> None:
+    async for app, client in _client(tmp_path, migrated_database_url, llm_total_budget_s=1):
+        app.state.runner._deps.llm = _StubLLM(hang_s=30)
+        body = (await client.post("/api/v1/demo/scenarios/silent-breaker/analyses",
+                                  json={"options": {"ai_mode": "always"}})).json()  # fmt: skip
+        await app.state.runner.wait_idle()
+        report = (await client.get(body["links"]["report"])).json()
+        assert report["analysis"]["status"] == "completed"
+        assert report["ai"]["status"] == "failed" and "budget_exceeded" in report["ai"]["error"]
+        assert report["verdict"]["final"] == "HIGH_RISK"

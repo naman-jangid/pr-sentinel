@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -632,17 +633,26 @@ class Nodes:
             budget_tokens=self.deps.settings.llm_input_budget_tokens,
         )
         usage = TokenUsage()
+        budget_s = self.deps.settings.llm_total_budget_s
         try:
             try:
-                raw, usage = await llm.generate_structured(SYSTEM_PROMPT, ctx.user, AIAnalysis)
-            except LLMSchemaError as exc:
-                first = exc.usage
-                retry_user = ctx.user + RETRY_SUFFIX.format(error=exc.message[:1500])
-                raw, usage = await llm.generate_structured(SYSTEM_PROMPT, retry_user, AIAnalysis)
-                usage = TokenUsage(
-                    input=(usage.input or 0) + (first.input or 0),
-                    output=(usage.output or 0) + (first.output or 0),
-                )
+                async with asyncio.timeout(budget_s):
+                    try:
+                        raw, usage = await llm.generate_structured(
+                            SYSTEM_PROMPT, ctx.user, AIAnalysis
+                        )
+                    except LLMSchemaError as exc:
+                        first = exc.usage
+                        retry_user = ctx.user + RETRY_SUFFIX.format(error=exc.message[:1500])
+                        raw, usage = await llm.generate_structured(
+                            SYSTEM_PROMPT, retry_user, AIAnalysis
+                        )
+                        usage = TokenUsage(
+                            input=(usage.input or 0) + (first.input or 0),
+                            output=(usage.output or 0) + (first.output or 0),
+                        )
+            except TimeoutError as exc:
+                raise LLMError("budget_exceeded", f"AI step exceeded {budget_s:.0f}s") from exc
         except LLMError as exc:
             log.warning("llm_failed", code=exc.code)
             return NodeResult(

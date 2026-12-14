@@ -186,3 +186,19 @@ def test_heuristic_and_scanner_on_same_line_stay_separate() -> None:
     out = normalize([mk(Provenance.SCANNER, ScannerName.SEMGREP, "mutable-tag"),
                      mk(Provenance.HEURISTIC, ScannerName.SENTINEL_RULES, "ci.unpinned_action")])  # fmt: skip
     assert sorted(f.rule_id or "" for f in out) == ["ci.unpinned_action", "mutable-tag"]
+
+
+def test_untested_migration_counts_as_sensitive_untested() -> None:
+    """Decision 2026-12-14: floor F4 also covers migrations (migration-drop-column fixture)."""
+    from app.risk_engine.correlate import repo_findings
+    from app.schemas.repo import BlastRadius, SensitiveCategory, SensitiveFile
+
+    path = "migrations/versions/0042_drop_legacy_email.py"
+    br = BlastRadius(
+        untested_changes=[path],
+        sensitive_files=[SensitiveFile(path=path, categories=["migrations"], weight=0.5)],
+    )
+    categories = [SensitiveCategory(name="migrations", weight=0.5, paths=["**/migrations/**"])]
+    rules = {f.rule_id for f in repo_findings(br, categories)}
+    assert "test_gap.untested_sensitive" in rules
+    assert "test_gap.untested_changes" not in rules

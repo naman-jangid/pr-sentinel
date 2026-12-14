@@ -435,8 +435,8 @@ def _rules(
             "sensitive.untested",
             "floor",
             Verdict.REVIEW_REQUIRED,
-            "Authentication, authorization or payments code changed without any related "
-            "test changing.",
+            "Authentication, authorization, payments or migration code changed without any "
+            "related test changing.",
             _ids(untested),
         )
     # F5 scanner tampering

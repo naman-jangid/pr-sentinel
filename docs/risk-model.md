@@ -186,7 +186,7 @@ Gates and floors consider only findings that are `introduced`, not marked `false
 | F1 `supply_chain.corroborated` | Any package_risk ≥ 0.60 | ≥ HIGH_RISK |
 | F2 `interface.stale_dependents` | ≥ 3 stale dependents, or ≥ 1 in a sensitive category → HIGH_RISK; else ≥ 1 → REVIEW_REQUIRED | ≥ REVIEW / HIGH |
 | F3 `finding.high_introduced` | Introduced **scanner** finding (heuristic signals have their own floors): critical (not gated) → HIGH_RISK; high with confidence ≥ medium → REVIEW_REQUIRED | ≥ REVIEW / HIGH |
-| F4 `sensitive.untested` | Authentication / authorization / payments file changed, no related test changed | ≥ REVIEW_REQUIRED |
+| F4 `sensitive.untested` | Authentication / authorization / payments / migrations file changed, no related test changed (migrations added 2026-12-14) | ≥ REVIEW_REQUIRED |
 | F5 `scanner.tampering` | Suppression/config tampering detected | ≥ REVIEW_REQUIRED |
 | F6 `ci.dangerous_trigger` | `pull_request_target` workflow checking out PR head, or broadened permissions with an unpinned action | ≥ HIGH_RISK |
 | F7 `secret.low_confidence` | Secret not meeting G1 (test path or low confidence) | ≥ REVIEW_REQUIRED |

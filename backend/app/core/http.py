@@ -62,6 +62,7 @@ class SafeHttpClient:
         self,
         *,
         timeout_s: float = 10.0,
+        connect_timeout_s: float = 5.0,
         max_bytes: int = DEFAULT_MAX_BYTES,
         allowed_hosts: frozenset[str] = ALLOWED_HOSTS,
         transport: httpx.AsyncBaseTransport | None = None,
@@ -69,7 +70,7 @@ class SafeHttpClient:
         self._max_bytes = max_bytes
         self._allowed = allowed_hosts
         self._client = httpx.AsyncClient(
-            timeout=httpx.Timeout(timeout_s, connect=5.0),
+            timeout=httpx.Timeout(timeout_s, connect=connect_timeout_s),
             follow_redirects=False,
             headers={"User-Agent": USER_AGENT},
             transport=transport,

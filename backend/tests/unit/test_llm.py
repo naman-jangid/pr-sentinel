@@ -189,9 +189,24 @@ async def test_gemini_request_shape_and_parsing() -> None:
     assert req.headers["x-goog-api-key"] == "test-key-not-real"
     body = json.loads(req.content)
     assert body["generationConfig"]["temperature"] == 0
+    assert "thinkingConfig" not in body["generationConfig"]
     assert (
         "tools" not in body and body["generationConfig"]["responseJsonSchema"]["type"] == "object"
     )
+
+
+async def test_gemini_3_requests_low_thinking() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=_reply(json.dumps(GOOD)))
+
+    http = SafeHttpClient(transport=httpx.MockTransport(handler))
+    provider = GeminiProvider(http, SecretStr("test-key-not-real"), "gemini-3.8-flash", 1024)
+    await provider.generate_structured("sys", "user", AIAnalysis)
+    body = json.loads(seen[0].content)
+    assert body["generationConfig"]["thinkingConfig"] == {"thinkingLevel": "low"}
 
 
 async def test_gemini_schema_fallback_errors_and_bad_json() -> None:
@@ -221,3 +236,63 @@ async def test_gemini_schema_fallback_errors_and_bad_json() -> None:
         _gemini(lambda r: httpx.Response(200)).__class__(
             SafeHttpClient(), SecretStr("k"), "../../other", 100
         )
+
+
+async def test_gemini_retries_transient_errors_only() -> None:
+    def provider(handler: Any) -> GeminiProvider:
+        http = SafeHttpClient(transport=httpx.MockTransport(handler))
+        return GeminiProvider(http, SecretStr("test-key-not-real"), "gemini-test-model", 1024,
+                              backoff_s=(0.0, 0.0))  # fmt: skip
+
+    statuses = iter([503, 502, 200])
+    calls = 0
+
+    def flaky(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        status = next(statuses)
+        return httpx.Response(status, json=_reply(json.dumps(GOOD)) if status == 200 else {})
+
+    result, _ = await provider(flaky).generate_structured("s", "u", AIAnalysis)
+    assert result.intent_alignment == "aligned" and calls == 3
+
+    quota_calls = 0
+
+    def quota(request: httpx.Request) -> httpx.Response:
+        nonlocal quota_calls
+        quota_calls += 1
+        return httpx.Response(429)
+
+    with pytest.raises(LLMError):
+        await provider(quota).generate_structured("s", "u", AIAnalysis)
+    assert quota_calls == 1  # quota errors are not retried
+
+    with pytest.raises(LLMError):
+        await provider(lambda r: httpx.Response(503)).generate_structured("s", "u", AIAnalysis)
+
+    timeout_calls = 0
+
+    def slow(request: httpx.Request) -> httpx.Response:
+        nonlocal timeout_calls
+        timeout_calls += 1
+        raise httpx.ReadTimeout("slow", request=request)
+
+    with pytest.raises(LLMError, match="timeout"):
+        await provider(slow).generate_structured("s", "u", AIAnalysis)
+    assert timeout_calls == 1  # each attempt may take llm_timeout_s: never retried
+
+
+def test_overlong_quote_is_clipped_not_fatal() -> None:
+    from app.schemas.ai import AIEvidence
+
+    ev = AIEvidence(file_path="a.py", line_start=1, line_end=40, quote="x" * 900)
+    assert ev.quote == "x" * 300
+
+
+async def test_thinking_tokens_count_as_output() -> None:
+    reply = _reply(json.dumps(GOOD))
+    reply["usageMetadata"]["thoughtsTokenCount"] = 200
+    _, usage = await _gemini(lambda r: httpx.Response(200, json=reply)).generate_structured(
+        "s", "u", AIAnalysis
+    )
+    assert (usage.input, usage.output) == (120, 230)

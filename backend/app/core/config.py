@@ -30,7 +30,10 @@ class Settings(BaseSettings):
     gemini_model: str | None = None
     llm_input_budget_tokens: int = Field(default=32_000, ge=2_000, le=200_000)
     llm_max_output_tokens: int = Field(default=4_096, ge=512, le=32_000)
-    llm_timeout_s: float = Field(default=90.0, ge=5, le=600)
+    llm_timeout_s: float = Field(default=180.0, ge=5, le=600)  # one HTTP call
+    # The whole AI step (call + schema retry + backoffs). Keeps the analysis inside its 600 s limit,
+    # so a slow model can only fail the AI step, never the deterministic verdict.
+    llm_total_budget_s: float = Field(default=300.0, ge=1, le=400)
     github_token: SecretStr | None = None
 
     ip_hash_salt: SecretStr = SecretStr(DEV_IP_HASH_SALT)

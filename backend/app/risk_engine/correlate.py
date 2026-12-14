@@ -17,7 +17,11 @@ from app.schemas.enums import Category, Confidence, Introduced, Provenance, Scan
 from app.schemas.findings import EvidenceRef, Finding
 from app.schemas.repo import BlastRadius, SensitiveCategory
 
-SENSITIVE_UNTESTED_CATEGORIES = frozenset({"authentication", "authorization", "payments"})
+# Categories where an untested change raises floor F4. Migrations joined on 2026-12-14: a schema
+# change (e.g. dropping a column) is irreversible in production and rarely covered by tests.
+SENSITIVE_UNTESTED_CATEGORIES = frozenset(
+    {"authentication", "authorization", "payments", "migrations"}
+)
 API_OR_MIGRATION = frozenset({"api_contracts", "migrations"})
 REACH_TEST = 0.15
 REACH_UNUSED = 0.25

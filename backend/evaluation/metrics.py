@@ -95,6 +95,17 @@ def _ratio(num: int, den: int) -> float | None:
     return round(num / den, 3) if den else None
 
 
+def _ai_counts(done: list[Outcome], mode: str) -> dict[str, int | None]:
+    if mode != "llm":
+        return {"ai_succeeded": None, "ai_failed": None, "ai_validated": None, "ai_rejected": None}
+    return {
+        "ai_succeeded": sum(o.ai.get("status") == "succeeded" for o in done),
+        "ai_failed": sum(o.ai.get("status") == "failed" for o in done),
+        "ai_validated": sum(o.ai.get("validated") or 0 for o in done),
+        "ai_rejected": sum(o.ai.get("rejected") or 0 for o in done),
+    }
+
+
 def summarize(labels: dict[str, Label], outcomes: list[Outcome], mode: str) -> dict[str, Any]:
     rows = [o for o in outcomes if o.mode == mode]
     done = [o for o in rows if o.verdict is not None]
@@ -136,6 +147,9 @@ def summarize(labels: dict[str, Label], outcomes: list[Outcome], mode: str) -> d
         "must_not_violations": violations if mode != "scanner_only" else None,
         "latency_p50_s": round(p50, 1) if p50 is not None else None,
         "latency_p95_s": round(p95, 1) if p95 is not None else None,
+        # LLM mode only: how many AI calls actually returned (a failed call leaves the deterministic
+        # verdict, so without this the llm column could look like AI results when it is not).
+        **_ai_counts(done, mode),
         "tokens_in": sum(o.tokens_in or 0 for o in done) or None,
         "tokens_out": sum(o.tokens_out or 0 for o in done) or None,
     }

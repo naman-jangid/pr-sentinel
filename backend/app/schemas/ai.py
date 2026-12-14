@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.enums import Verdict
 
@@ -26,6 +26,14 @@ class AIEvidence(BaseModel):
     line_start: int | None = None  # must lie within the excerpt sent for that file
     line_end: int | None = None
     quote: str | None = Field(None, max_length=300)  # must match the file at those lines
+
+    @field_validator("quote", mode="before")
+    @classmethod
+    def _clip_quote(cls, value: object) -> object:
+        # Models sometimes quote a whole function; one long quote used to fail the entire answer.
+        # A prefix is still verbatim text, and llm/validator.py still checks it against the file.
+        return value[:300] if isinstance(value, str) else value
+
     package: str | None = None  # must match a dependency change ("npm:name")
 
 

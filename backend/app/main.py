@@ -39,7 +39,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         token = settings.github_token.get_secret_value() if settings.github_token else None
         app.state.registry_http = SafeHttpClient(timeout_s=20.0, max_bytes=REGISTRY_MAX_BYTES)
         app.state.llm_http = SafeHttpClient(
-            timeout_s=settings.llm_timeout_s, max_bytes=2 * 1024 * 1024
+            timeout_s=settings.llm_timeout_s,
+            connect_timeout_s=20.0,
+            max_bytes=2 * 1024 * 1024,
         )
         llm = None
         if settings.gemini_api_key is not None and settings.gemini_model is not None:
