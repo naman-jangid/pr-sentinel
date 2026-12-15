@@ -1,0 +1,1 @@
+- For read-only searches and lookups, use the Explore or general-purpose agent with `model: sonnet` (or `haiku` for simple searches) instead of a `fork` subagent. Forks always run on the session's model, which costs more.

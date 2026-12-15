@@ -55,7 +55,7 @@ All demo and evaluation scenarios are **synthetic**. Everything simulated is dis
 
 ## Evaluation
 
-`make eval` runs 12 labelled synthetic scenarios through the real pipeline in three modes: a scanner-only baseline, the deterministic engine, and engine + LLM (only when Gemini is configured). It writes the measured numbers to [docs/evaluation.md](docs/evaluation.md). Read the caveats there: the dataset is small and self-authored, so it shows that designed behaviours work. It is not a general accuracy estimate.
+`make eval` runs 17 labelled scenarios (16 synthetic, 1 with a real vulnerable package) through the real pipeline in three modes: a scanner-only baseline, the deterministic engine, and engine + LLM (only when Gemini is configured). It writes the measured numbers to [docs/evaluation.md](docs/evaluation.md). Read the caveats there: the dataset is small and self-authored, so it shows that designed behaviours work. It is not a general accuracy estimate.
 
 ## Development
 
@@ -79,6 +79,7 @@ Project layout: `backend/app/{api,core,schemas,models,persistence,ingestion,scan
 | [docs/security-model.md](docs/security-model.md) | Threat model and controls |
 | [docs/evaluation.md](docs/evaluation.md) | Method, caveats and measured results |
 | [fixtures/README.md](fixtures/README.md) | Scenario format and labels |
+| [AI_USAGE.md](AI_USAGE.md) | How AI tools were used to build this: models, workflow, corrections, verification. Config in [.claude/](.claude/README.md), session history in [docs/ai/sessions/](docs/ai/sessions/README.md) |
 
 ## Limitations (MVP)
 

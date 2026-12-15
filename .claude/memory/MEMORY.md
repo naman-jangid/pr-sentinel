@@ -1,0 +1,3 @@
+- [MVP deadline and working mode](mvp-deadline-and-working-mode.md) — MVP due Wed 2026-12-16; user part-time; autonomous small tasks, status + next command each session
+- [GitHub remote and commit identity](local-commits-only.md) — remote naman-jangid/pr-sentinel (public); noreply email only, push main only, never push the backup tag
+- [AI attribution policy](no-assistant-attribution.md) — keep trailers, AI_USAGE.md and AI files accurate; never rewrite history

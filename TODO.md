@@ -7,8 +7,9 @@
 1. *(You, 15 min)* Rehearse with Docker Desktop running:
    `make up && make demo-all`, then open http://localhost:3000. Walk through trojan-horse →
    silent-breaker → clean-refactor → leaked-secret, and accept one risk to show re-scoring.
-2. *(You)* Share https://github.com/naman-jangid/pr-sentinel with the reviewer once CI is green.
-3. If anything breaks during rehearsal, paste into Claude Code:
+2. *(You)* Read [AI_USAGE.md](AI_USAGE.md) and fix anything you remember differently (your hand edits especially).
+3. *(You)* Share https://github.com/naman-jangid/pr-sentinel with the reviewer once CI is green.
+4. If anything breaks during rehearsal, paste into Claude Code:
 
 ```
 Continue from TODO.md. During the demo rehearsal <describe what happened>. Fix it with a test,
@@ -46,6 +47,7 @@ Finish with PROJECT_CONTEXT.md and TODO.md updated and a short status summary.
 - [x] Missing plan fixtures: prompt injection, intent mismatch, migration drop column, legit postinstall, real-CVE bump (17 scenarios now)
 - [x] Dark-mode / laptop-width UI check (dark mode now follows the OS setting; no overflow at 1024 px)
 - [x] Push + CI verification (github.com/naman-jangid/pr-sentinel, 2026-12-14)
+- [x] AI-usage record: AI_USAGE.md, `.claude/` snapshot, session export in `docs/ai/sessions/` (2026-12-15)
 - [ ] Buffer: fixes, rehearse demo, freeze
 
 ## Cut line (drop in this order if behind)
