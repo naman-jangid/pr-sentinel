@@ -11,18 +11,18 @@ import type { HumanOverrideView, RiskAssessment, RuleTrigger, Verdict, VerdictVi
 export const VERDICT_STYLE: Record<Verdict, string> = {
   BLOCK: "border-red-300 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-100",
   HIGH_RISK:
-    "border-orange-300 bg-orange-50 text-orange-900 dark:border-orange-900 dark:bg-orange-950 dark:text-orange-100",
+    "border-pink-300 bg-pink-50 text-pink-900 dark:border-pink-900 dark:bg-pink-950 dark:text-pink-100",
   REVIEW_REQUIRED:
-    "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100",
+    "border-violet-300 bg-violet-50 text-violet-900 dark:border-violet-900 dark:bg-violet-950 dark:text-violet-100",
   LOW_RISK:
-    "border-slate-300 bg-slate-50 text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100",
+    "border-teal-300 bg-teal-50 text-teal-900 dark:border-teal-800 dark:bg-teal-950 dark:text-teal-100",
 };
 
 export const VERDICT_BAR: Record<Verdict, string> = {
   BLOCK: "bg-red-600",
-  HIGH_RISK: "bg-orange-500",
-  REVIEW_REQUIRED: "bg-amber-500",
-  LOW_RISK: "bg-slate-500",
+  HIGH_RISK: "bg-pink-700",
+  REVIEW_REQUIRED: "bg-violet-500",
+  LOW_RISK: "bg-teal-600",
 };
 
 const KIND_LABEL: Record<RuleTrigger["kind"], string> = {

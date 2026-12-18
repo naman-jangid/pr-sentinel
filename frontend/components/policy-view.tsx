@@ -22,7 +22,7 @@ const WEIGHT_LABEL: Record<string, string> = {
 function Card({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
     <section className="space-y-2 rounded-xl border bg-card p-5">
-      <h2 className="text-base font-semibold">{title}</h2>
+      <h2 className="text-base font-[540]">{title}</h2>
       {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
       {children}
     </section>

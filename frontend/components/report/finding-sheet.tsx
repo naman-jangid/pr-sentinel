@@ -71,13 +71,13 @@ function FindingDetail({
       </div>
 
       {f.provenance === "heuristic" ? (
-        <p className="rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+        <p className="rounded-md border border-teal-300 bg-teal-50 p-2 text-xs text-teal-900 dark:bg-teal-950 dark:text-teal-100">
           Heuristic signal: it needs investigation and does not prove a vulnerability or malicious
           behaviour.
         </p>
       ) : null}
       {f.provenance === "ai_hypothesis" ? (
-        <p className="rounded-md border border-dashed border-violet-400 p-2 text-xs">
+        <p className="rounded-md border border-dashed border-indigo-400 p-2 text-xs">
           AI hypothesis: its citations were validated against the analysis, but no scanner
           confirmed it.
         </p>

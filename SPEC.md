@@ -1,40 +1,25 @@
 # PR Sentinel — Product and Technical Specification
 
-> **Don't just scan code. Understand the risk.**
+This specification describes the local MVP. **M** marks features in scope for the MVP. **L** marks ideas for later. The [original plan](docs/implementation-plan.md) records the December 2026 milestone.
 
-| | |
-|---|---|
-| Status | Draft v0.2 (Phase 0 — awaiting approval) |
-| Last updated | 2026-12-12 |
-| MVP milestone | **Wednesday 2026-12-16** — a working, demonstrable MVP beats feature count. Items marked **L** are designed for but deliberately not built before the milestone. |
-| Authoritative companions | [`docs/architecture.md`](docs/architecture.md), [`docs/risk-model.md`](docs/risk-model.md), [`docs/security-model.md`](docs/security-model.md), [`docs/implementation-plan.md`](docs/implementation-plan.md) |
-
-This document is the single source of truth for **what** PR Sentinel does. Where a topic has a dedicated document, this spec summarises it and the dedicated document is authoritative for detail. If the two disagree, fix the disagreement in the same change.
-
----
+Use this document for product requirements and API contracts. The [architecture](docs/architecture.md), [risk model](docs/risk-model.md) and [security model](docs/security-model.md) explain the design in detail. Keep these documents in sync when requirements change.
 
 ## 1. Purpose and scope
 
-PR Sentinel is a **pre-merge risk intelligence platform**. It sits on top of existing open-source security scanners, correlates their output with repository-specific context (what changed, what depends on it, what is sensitive, what is tested), and produces an **evidence-backed, explainable risk assessment** for a single pull request.
+PR Sentinel helps a reviewer decide where to spend time on a pull request. It combines scanner results with information about the rest of the repository. For example, when a PR renames a field, the report can point to other files that still read the old name.
 
-It answers eight questions for a reviewer:
+A reviewer should be able to answer four questions from the report.
 
-1. What changed?
-2. What security risks were introduced?
-3. Why does the risk matter?
-4. Which components could be affected?
-5. Are important tests missing?
-6. Which findings deserve immediate attention?
-7. What should the reviewer investigate?
-8. Under the configured policy, should the PR be blocked, reviewed or allowed?
+1. What changed, and which risks did this PR introduce?
+2. Which parts of the application might be affected? Did related tests change?
+3. Which findings need attention first, and what evidence supports them?
+4. What does the current policy recommend, and what should I check before merging?
 
-### 1.1 What PR Sentinel is not
+### 1.1 Limits
 
-- Not a replacement for SonarQube, Snyk, Dependabot, Semgrep, Gitleaks, OWASP ZAP or Socket. It consumes scanner output; it does not compete with it.
-- Not a generic AI code reviewer or a chatbot that summarises diffs.
-- Not an autonomous approver. The LLM never decides whether a PR is secure.
-- Not a malware sandbox. It never executes PR code or installs PR dependencies.
-- Not a guarantee. `LOW_RISK` means "no significant risks detected **within the analysis performed**".
+PR Sentinel adds context to scanner findings. It never runs the submitted code, installs its dependencies or approves a merge. The policy determines the base verdict. Gemini can suggest concerns, and the engine checks their evidence before applying the policy’s escalation limit.
+
+`LOW_RISK` means the checks that ran found no significant risk. A reviewer still needs to consider gaps in coverage.
 
 ### 1.2 Glossary
 
@@ -65,26 +50,19 @@ It answers eight questions for a reviewer:
 
 ### 2.2 Primary workflow (MVP): public PR analysis
 
-1. User opens PR Sentinel (no signup required for public repositories).
-2. User pastes `https://github.com/<owner>/<repo>/pull/<number>` and clicks **Analyze PR**.
-3. Frontend validates the URL shape (Zod); backend validates it again strictly.
-4. Backend creates an `analysis` in `queued` state and returns its id plus a one-time **review token**.
-5. The backend runs the analysis workflow as a bounded background task (see §5.3).
-6. The frontend polls progress and renders each step as it completes.
-7. On completion the frontend renders the risk report.
-8. The reviewer can confirm findings, mark false positives, accept risks, request investigation, or override the verdict with a written justification.
+1. Paste `https://github.com/<owner>/<repo>/pull/<number>` on the home page. No account is required.
+2. Choose **Auto**, **Always** or **Off** under **AI reasoning** and click **Analyze PR**. The request uses `auto`, `always` or `never` respectively.
+3. The frontend checks the URL format. The backend validates it again before queuing the analysis.
+4. The backend returns the analysis ID and a review token. The browser saves the token and polls for progress while the worker runs.
+5. Open the report to inspect the evidence. A reviewer can confirm a finding, mark a false positive, accept a risk, request investigation or override the verdict with a reason.
 
 ### 2.3 Demo workflow
 
-1. User opens **Demo scenarios**.
-2. User picks *Trojan Horse*, *Silent Breaker* or *Clean PR*.
-3. The same pipeline runs against a synthetic fixture repository (no GitHub access). The report is clearly labelled **"Synthetic demo scenario — simulated registry metadata"** where applicable.
+Choose **Run demo** on the home page. The same AI setting applies to all four [demo scenarios](README.md#demo-scenarios). Each one runs through the usual pipeline using a local example repository. The report identifies the synthetic PR and any simulated data.
 
 ### 2.4 Policy workflow
 
-1. Operator opens **Settings → Analysis policy**.
-2. Operator edits weights, thresholds, gates/floors and AI mode.
-3. Saving creates a **new immutable policy version**; past analyses keep the version they were scored with.
+Open **Policy** to see the active rules. The MVP reads them from `backend/app/rules/policy.yaml` at startup. Each analysis saves its own copy so that a later review uses the original rules. Editing policy in the browser is planned for a later release.
 
 ---
 

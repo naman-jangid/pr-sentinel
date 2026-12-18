@@ -1,6 +1,10 @@
 # AI usage
 
-I built PR Sentinel as the tech lead of a small AI team: I wrote the brief, set the architecture and security constraints, approved the design, made the product and policy calls, and reviewed what the agents produced. Claude Code did most of the implementation. This file records which tools and models were used, how the work was organised, what the AI wrote, where it needed correcting, and how the output was checked. Every number comes from the session logs or the git history.
+I wrote the brief, set the architecture and security constraints, and made the product and policy decisions. Claude Code wrote most of the implementation. I reviewed the work and decided which changes to keep.
+
+One example was a database migration that dropped a column. The first evaluation called it low risk. I decided that changes to migrations without related test updates should require review. The engine now flags that case, although it still cannot tell which code reads the dropped column.
+
+The session counts below describe the original build from 12 to 15 December 2026. On 18 December, Codex reviewed the demo changes, ran local checks and simplified the documentation. The same day, Claude Code added the AI mode switch, the README diagram and screenshots, re-themed the UI from a getdesign.md template that I chose ([DESIGN.md](DESIGN.md)), and fixed the two demo issues Codex found (AI switch with blocked storage, CLI wait limit).
 
 ## Tools and models
 
@@ -74,7 +78,7 @@ I built PR Sentinel as the tech lead of a small AI team: I wrote the brief, set 
 
 ## How the output was checked
 
-- **Tests:** 203 backend tests (unit, database and API end-to-end) and 52 frontend tests, with no live network calls. The worked examples in [docs/risk-model.md](docs/risk-model.md) §12 are reproduced exactly by tests.
+- **Tests** — The original build had 203 backend tests and 52 frontend tests. After the 18 December changes there are 203 backend tests and 55 frontend tests, including three for the AI mode switch (one with browser storage blocked). The worked examples in [docs/risk-model.md](docs/risk-model.md) §12 are reproduced exactly by tests.
 - **Static checks:** `make lint` runs ruff, mypy (strict on `schemas`, `analysis`, `risk_engine` and `llm`), eslint and `tsc`.
 - **Real tools:** `make test-scanners` runs Semgrep, Gitleaks, OSV-Scanner and GuardDog inside the container. The parsers are tested against output captured from the real tools.
 - **End to end:**
@@ -89,7 +93,7 @@ I built PR Sentinel as the tech lead of a small AI team: I wrote the brief, set 
 
 ## Commit history
 
-The history is un-squashed, and every AI-assisted commit carries its `Co-Authored-By: Claude Opus 5.5` trailer. Cursor's edits went into commit `41386cf` after review; they are recorded in this file rather than in a trailer.
+The original build kept individual commits. Claude-assisted commits from that build carry a `Co-Authored-By: Claude Opus 5.5` trailer. Cursor’s edits went into commit `41386cf` after review and are documented here.
 
 Two notes on the history:
 - **Author e-mail.** Before the first push I set the commit author to my GitHub noreply address. Contents, messages and trailers were unchanged.

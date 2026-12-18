@@ -2,8 +2,8 @@ import { FindingLinks } from "@/components/report/finding-nav";
 import type { DimensionScore, RiskAssessment } from "@/types/api";
 
 function barColor(score: number): string {
-  if (score >= 70) return "bg-orange-500";
-  if (score >= 30) return "bg-amber-500";
+  if (score >= 70) return "bg-pink-700";
+  if (score >= 30) return "bg-violet-500";
   return "bg-slate-500";
 }
 
@@ -54,7 +54,7 @@ export function Dimensions({ assessment }: { assessment: RiskAssessment }) {
   return (
     <section aria-labelledby="dims-h" className="space-y-2 rounded-xl border bg-card p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="dims-h" className="text-lg font-semibold">
+        <h2 id="dims-h" className="text-lg font-[540]">
           Risk dimensions
         </h2>
         <span className="font-mono text-sm tabular-nums">

@@ -11,8 +11,8 @@ function versionText(d: DependencyChange): string {
 }
 
 function riskTone(risk: number): string {
-  if (risk >= 0.6) return "bg-orange-100 text-orange-900 dark:bg-orange-950 dark:text-orange-100";
-  if (risk >= 0.3) return "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100";
+  if (risk >= 0.6) return "bg-pink-100 text-pink-900 dark:bg-pink-950 dark:text-pink-100";
+  if (risk >= 0.3) return "bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-100";
   return "bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100";
 }
 
@@ -80,7 +80,7 @@ function SignalItem({ s }: { s: PackageSignal }) {
   return (
     <li className="space-y-1 rounded-md border p-2" data-simulated={s.simulated ? "true" : undefined}>
       <div className="flex flex-wrap items-center gap-1.5 text-xs">
-        <Badge variant="outline" className="border-amber-400">
+        <Badge variant="outline" className="border-violet-400">
           {humanize(s.category)}
         </Badge>
         <span className="font-mono">{s.signal_id}</span>
@@ -170,7 +170,7 @@ export function DependenciesPanel({
 }) {
   return (
     <section aria-labelledby="deps-h" className="space-y-3 rounded-xl border bg-card p-5">
-      <h2 id="deps-h" className="text-lg font-semibold">
+      <h2 id="deps-h" className="text-lg font-[540]">
         Dependency changes ({changes.length})
       </h2>
       {changes.length === 0 ? (

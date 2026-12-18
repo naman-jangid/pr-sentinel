@@ -9,8 +9,15 @@ export function isAIMode(value: unknown): value is AIMode {
   return typeof value === "string" && (MODES as readonly string[]).includes(value);
 }
 
-/** The AI mode chosen on this browser; "auto" when unset or storage is unavailable. */
+/**
+ * In-memory choice, used when browser storage is unavailable (blocked, private mode, quota).
+ * It takes precedence over storage so the switch and the submit paths always agree.
+ */
+let fallback: AIMode | null = null;
+
+/** The AI mode chosen on this browser; "auto" when nothing was chosen. */
 export function readAIMode(): AIMode {
+  if (fallback !== null) return fallback;
   try {
     const value = window.localStorage.getItem(KEY);
     return isAIMode(value) ? value : "auto";
@@ -23,6 +30,7 @@ export function readAIMode(): AIMode {
 export function writeAIMode(mode: AIMode): void {
   try {
     window.localStorage.setItem(KEY, mode);
+    fallback = null;
   } catch {
     // Storage unavailable: keep the choice in memory until the page reloads.
     fallback = mode;
@@ -30,7 +38,10 @@ export function writeAIMode(mode: AIMode): void {
   window.dispatchEvent(new Event(EVENT));
 }
 
-let fallback: AIMode | null = null;
+/** Test helper: forget the in-memory choice. */
+export function resetAIModeForTests(): void {
+  fallback = null;
+}
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener(EVENT, onChange);
@@ -42,7 +53,7 @@ function subscribe(onChange: () => void): () => void {
 }
 
 function snapshot(): AIMode {
-  return fallback ?? readAIMode();
+  return readAIMode();
 }
 
 /** Shared AI-mode state for the submit form and the demo cards. */

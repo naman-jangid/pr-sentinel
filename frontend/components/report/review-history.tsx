@@ -39,7 +39,7 @@ export function ReviewHistoryList({ reviews, compact = false }: { reviews: Revie
 export function ReviewHistory({ reviews }: { reviews: ReviewView[] }) {
   return (
     <section aria-labelledby="reviews-h" className="space-y-3 rounded-xl border bg-card p-5">
-      <h2 id="reviews-h" className="text-lg font-semibold">
+      <h2 id="reviews-h" className="text-lg font-[540]">
         Review history ({reviews.length})
       </h2>
       {reviews.length === 0 ? (

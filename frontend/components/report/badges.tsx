@@ -6,8 +6,8 @@ import type { Introduced, Provenance, ReviewStatus, Severity } from "@/types/api
 
 export const SEVERITY_STYLE: Record<Severity, string> = {
   critical: "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-100",
-  high: "bg-orange-100 text-orange-900 dark:bg-orange-950 dark:text-orange-100",
-  medium: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100",
+  high: "bg-pink-100 text-pink-900 dark:bg-pink-950 dark:text-pink-100",
+  medium: "bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-100",
   low: "bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100",
   info: "bg-slate-50 text-slate-600 dark:bg-slate-900 dark:text-slate-300",
 };
@@ -34,7 +34,7 @@ export function SeverityBadge({ severity }: { severity: string }) {
 
 /**
  * The four provenance types must stay visually distinct: scanner (solid), heuristic
- * (amber outline), AI hypothesis (dashed violet) and human-confirmed (sky, separate badge).
+ * (teal outline), AI hypothesis (dashed indigo) and human-confirmed (sky, separate badge).
  */
 export function ProvenanceBadge({ provenance }: { provenance: Provenance }) {
   if (provenance === "scanner") {
@@ -50,7 +50,7 @@ export function ProvenanceBadge({ provenance }: { provenance: Provenance }) {
       <Badge
         variant="outline"
         data-provenance="heuristic"
-        className="border-amber-400 text-amber-900 dark:text-amber-200"
+        className="border-teal-500 text-teal-900 dark:text-teal-200"
       >
         <Radar aria-hidden />
         Heuristic
@@ -61,7 +61,7 @@ export function ProvenanceBadge({ provenance }: { provenance: Provenance }) {
     <Badge
       variant="outline"
       data-provenance="ai_hypothesis"
-      className="border-dashed border-violet-400 text-violet-900 dark:text-violet-200"
+      className="border-dashed border-indigo-400 text-indigo-900 dark:text-indigo-200"
     >
       <Bot aria-hidden />
       AI hypothesis
@@ -101,7 +101,7 @@ export function ReviewStatusBadge({ status }: { status: ReviewStatus }) {
   return (
     <Badge
       variant="outline"
-      className={cn(status === "needs_investigation" && "border-amber-400")}
+      className={cn(status === "needs_investigation" && "border-violet-400")}
     >
       {REVIEW_LABEL[status]}
     </Badge>
@@ -125,7 +125,7 @@ export function SimulatedBadge() {
     <Badge
       variant="outline"
       data-simulated="true"
-      className="border-violet-400 bg-violet-50 text-violet-900 dark:bg-violet-950 dark:text-violet-100"
+      className="border-indigo-400 bg-indigo-50 text-indigo-900 dark:bg-indigo-950 dark:text-indigo-100"
     >
       Simulated (fixture)
     </Badge>

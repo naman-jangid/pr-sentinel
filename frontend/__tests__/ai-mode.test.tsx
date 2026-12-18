@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AIModeSelect } from "@/components/ai-mode-select";
 import { DemoScenarios } from "@/components/demo-scenarios";
-import { readAIMode } from "@/lib/ai-mode";
+import { readAIMode, resetAIModeForTests } from "@/lib/ai-mode";
 import * as api from "@/services/api";
 
 vi.mock("@/services/api");
@@ -11,6 +11,8 @@ const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 beforeEach(() => {
+  vi.restoreAllMocks();
+  resetAIModeForTests();
   window.localStorage.clear();
   vi.mocked(api.listDemoScenarios).mockResolvedValue([
     { key: "trojan-horse", title: "Trojan horse", description: "Synthetic", simulated: [] },
@@ -46,5 +48,28 @@ describe("AI mode", () => {
       expect(api.createDemoAnalysis).toHaveBeenCalledWith("trojan-horse", "never"),
     );
     expect(push).toHaveBeenCalledWith("/analyses/a1");
+  });
+
+  it("sends the chosen mode even when browser storage is blocked", async () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AIModeSelect />
+        <DemoScenarios />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Off" }));
+    expect(screen.getByRole("radio", { name: "Off" })).toBeChecked();
+    expect(readAIMode()).toBe("never");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Run demo" }));
+    await waitFor(() =>
+      expect(api.createDemoAnalysis).toHaveBeenCalledWith("trojan-horse", "never"),
+    );
   });
 });

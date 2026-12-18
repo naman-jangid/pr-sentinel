@@ -1,18 +1,14 @@
 # PR Sentinel — Implementation Plan
 
-Milestone: **working, demonstrable MVP by Wednesday 2026-12-16**. The developer has limited, part-time availability each day, so the plan optimises for:
+This is the original plan for the local MVP, with a target date of 16 December 2026. Each task was small enough to test separately and left a working demo. The scope and estimates below reflect the original plan.
 
-- small tasks that can each be tested on their own
-- a project that is **runnable and demoable after every task**
-- few approval points
-
-The live checklist is in [`TODO.md`](../TODO.md); this document explains each task.
+See [TODO.md](../TODO.md) for current work and the [README](../README.md) for the four available demos.
 
 ## 1. Priorities (by demo impact)
 
 | Priority | Outcome | Why |
 |---|---|---|
-| **P0** | The three demo scenarios run end-to-end through the real pipeline and render in the UI with the deterministic engine | This is the demo. It works offline and is deterministic |
+| **P0** | The three demo scenarios run end-to-end through the real pipeline and render in the UI with the deterministic engine | Demo PRs need no GitHub access. Some scanner checks still need a network connection. |
 | **P1** | Real public GitHub PR analysis | The primary product workflow |
 | **P1** | Gemini contextual reasoning with evidence validation | The differentiator on top of correlation |
 | **P2** | Evaluation harness (≥ 10 cases, 3 modes) + `docs/evaluation.md` | Measured value, not claims |
@@ -157,11 +153,11 @@ This slice touches every layer (UI, API, DB, LangGraph, workspace, a real scanne
 
 - [x] Phase 0 — Planning and architecture (this document set)
 - [x] Phase 1 — Foundation → T1
-- [ ] Phase 2 — GitHub PR ingestion → T2
-- [ ] Phase 3 — Security scanners → T3 (Gitleaks), T5 (rest)
-- [ ] Phase 4 — Repository intelligence → T6
-- [ ] Phase 5 — Risk engine → T3 (thin), T7
-- [ ] Phase 6 — AI reasoning → T3 (graph), T8
-- [ ] Phase 7 — Frontend → T4, T9
-- [ ] Phase 8 — Evaluation → T10
-- [ ] Phase 9 — Deployment and documentation → T11 (local Docker Compose; hosted deployment is post-MVP)
+- [x] Phase 2 — GitHub PR ingestion → T2
+- [x] Phase 3 — Security scanners → T3 (Gitleaks), T5 (rest)
+- [x] Phase 4 — Repository intelligence → T6
+- [x] Phase 5 — Risk engine → T3 (thin), T7
+- [x] Phase 6 — AI reasoning → T3 (graph), T8
+- [x] Phase 7 — Frontend → T4, T9
+- [x] Phase 8 — Evaluation → T10
+- [x] Phase 9 — Deployment and documentation → T11 (local Docker Compose; hosted deployment is post-MVP)

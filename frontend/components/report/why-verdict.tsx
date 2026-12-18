@@ -9,12 +9,12 @@ const KIND_BADGE: Record<RuleTrigger["kind"], { label: string; className: string
   gate: { label: "Gate", className: "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-100" },
   floor: {
     label: "Floor",
-    className: "bg-orange-100 text-orange-900 dark:bg-orange-950 dark:text-orange-100",
+    className: "bg-pink-100 text-pink-900 dark:bg-pink-950 dark:text-pink-100",
   },
   coverage: { label: "Coverage", className: "bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100" },
   ai_escalation: {
     label: "AI escalation",
-    className: "border border-dashed border-violet-400 bg-transparent text-violet-900 dark:text-violet-200",
+    className: "border border-dashed border-indigo-400 bg-transparent text-indigo-900 dark:text-indigo-200",
   },
 };
 
@@ -72,7 +72,7 @@ export function WhyVerdict({
       : t.verdict === assessment.deterministic_verdict;
   return (
     <section aria-labelledby="why-h" className="space-y-4 rounded-xl border bg-card p-5">
-      <h2 id="why-h" className="text-lg font-semibold">
+      <h2 id="why-h" className="text-lg font-[540]">
         Why this verdict
       </h2>
       <div className="space-y-2">

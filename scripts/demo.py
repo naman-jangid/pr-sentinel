@@ -17,6 +17,10 @@ import urllib.error
 import urllib.request
 
 API = os.environ.get("PRS_API", "http://localhost:8000/api/v1").rstrip("/")
+# The backend fails an analysis after ANALYSIS_TIMEOUT_S (600 s); wait a little longer than that.
+ANALYSIS_WAIT_S = 660
+# Errors that mean "not ready yet" (URLError is an OSError; a tuple keeps Python < 3.14 happy).
+NOT_READY_ERRORS = (OSError, ValueError)
 if not API.startswith(("http://localhost", "http://127.0.0.1")):
     sys.exit("PRS_API must point at a local PR Sentinel instance")
 
@@ -41,7 +45,7 @@ def wait_until_ready(timeout_s: float) -> bool:
                 if status == "degraded":
                     print("Backend is up but degraded (a scanner may be missing); continuing.")
                 return True
-        except urllib.error.URLError, OSError, ValueError:
+        except NOT_READY_ERRORS:
             pass  # not listening yet, or 503 while the database starts
         if time.monotonic() >= deadline:
             return False
@@ -54,14 +58,15 @@ def wait_until_ready(timeout_s: float) -> bool:
 def run(key: str, ai_mode: str) -> bool:
     created = call("POST", f"/demo/scenarios/{key}/analyses", {"options": {"ai_mode": ai_mode}})
     analysis_id = created["analysis_id"]
-    deadline = time.monotonic() + 300
+    deadline = time.monotonic() + ANALYSIS_WAIT_S
     while time.monotonic() < deadline:
         view = call("GET", f"/analyses/{analysis_id}")
         if view["status"] in ("completed", "failed"):
             break
         time.sleep(1)
     else:
-        print(f"{key:<24} TIMEOUT  {analysis_id}")
+        print(f"{key:<24} STILL RUNNING after {ANALYSIS_WAIT_S}s; check the report later:")
+        print(f"    report: http://localhost:3000/analyses/{analysis_id}")
         return False
     if view["status"] == "failed":
         print(f"{key:<24} FAILED   {view['error']['code']}: {view['error']['message']}")

@@ -139,7 +139,7 @@ export function FindingsList({
   return (
     <section aria-labelledby="findings-h" className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="findings-h" className="text-lg font-semibold">
+        <h2 id="findings-h" className="text-lg font-[540]">
           Findings ({findings.length})
         </h2>
         <p className="text-xs text-muted-foreground">Select a finding for evidence and review.</p>

@@ -21,7 +21,7 @@ function StatusBadge({ r }: { r: ScannerRun }) {
 export function ScannerRuns({ runs }: { runs: ScannerRun[] }) {
   return (
     <section aria-labelledby="runs-h" className="space-y-3 rounded-xl border bg-card p-5">
-      <h2 id="runs-h" className="text-lg font-semibold">
+      <h2 id="runs-h" className="text-lg font-[540]">
         Scanner runs
       </h2>
       {runs.length === 0 ? (

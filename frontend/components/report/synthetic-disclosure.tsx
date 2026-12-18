@@ -6,11 +6,11 @@ export function SyntheticDisclosure({ items }: { items: string[] }) {
   return (
     <Alert
       role="note"
-      className="border-violet-300 bg-violet-50 text-violet-950 dark:bg-violet-950 dark:text-violet-100"
+      className="border-indigo-300 bg-indigo-50 text-indigo-950 dark:bg-indigo-950 dark:text-indigo-100"
     >
       <FlaskConical aria-hidden />
       <AlertTitle>Synthetic demo scenario: not a real pull request</AlertTitle>
-      <AlertDescription className="text-violet-950 dark:text-violet-100">
+      <AlertDescription className="text-indigo-950 dark:text-indigo-100">
         <p>The scanners and risk engine ran for real. These parts are simulated:</p>
         <ul className="mt-1 list-disc pl-5">
           {items.map((s, i) => (

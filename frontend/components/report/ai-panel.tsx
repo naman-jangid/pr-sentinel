@@ -56,11 +56,11 @@ function Insight({ i, escalating }: { i: ValidatedInsight; escalating: boolean }
   const rejected = i.status === "rejected";
   return (
     <li
-      className="space-y-2 rounded-lg border border-dashed border-violet-400 p-3 text-sm"
+      className="space-y-2 rounded-lg border border-dashed border-indigo-400 p-3 text-sm"
       data-status={i.status}
     >
       <div className="flex flex-wrap items-center gap-1.5">
-        <Badge variant="outline" className="border-dashed border-violet-400 text-violet-900 dark:text-violet-200">
+        <Badge variant="outline" className="border-dashed border-indigo-400 text-indigo-900 dark:text-indigo-200">
           <Bot aria-hidden />
           AI hypothesis
         </Badge>
@@ -120,7 +120,7 @@ function Result({ r }: { r: AIResult }) {
       </div>
 
       {r.escalated_to ? (
-        <p className="rounded-md border border-violet-300 bg-violet-50 p-2 text-sm text-violet-950 dark:bg-violet-950 dark:text-violet-100">
+        <p className="rounded-md border border-indigo-300 bg-indigo-50 p-2 text-sm text-indigo-950 dark:bg-indigo-950 dark:text-indigo-100">
           Validated AI reasoning raised the verdict to {VERDICT_LABEL[r.escalated_to]}
           {r.escalation_insight_ids.length > 0 ? ` (${r.escalation_insight_ids.join(", ")})` : ""}.
           Policy caps AI escalation; the AI can never lower a verdict.
@@ -202,9 +202,9 @@ function Result({ r }: { r: AIResult }) {
 export function AIPanel({ ai }: { ai: AIView }) {
   const status = aiStatusText(ai);
   return (
-    <section aria-labelledby="ai-h" className="space-y-3 rounded-xl border border-dashed border-violet-300 bg-card p-5">
+    <section aria-labelledby="ai-h" className="space-y-3 rounded-xl border border-dashed border-indigo-300 bg-card p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 id="ai-h" className="text-lg font-semibold">
+        <h2 id="ai-h" className="text-lg font-[540]">
           AI reasoning
         </h2>
         <Badge variant="outline">{humanize(ai.status)}</Badge>

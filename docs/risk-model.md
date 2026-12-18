@@ -1,13 +1,15 @@
 # PR Sentinel — Risk Model
 
-Status: Phase 0 design. All weights, factors and thresholds are **initial experimental values**, not industry standards. They live in `backend/app/rules/policy.yaml` and will be calibrated against the evaluation dataset (Phase 8). This document is authoritative for scoring; `risk_engine/` implements it, and every formula here has a unit test.
+The score gives a starting point. Policy rules can raise the verdict when the score alone would hide an important risk. In the Silent breaker demo, for example, three files still use a renamed field. That rule raises a score of 10/100 to `HIGH_RISK`.
+
+The [default policy](../backend/app/rules/policy.yaml) contains experimental weights and thresholds. The [worked examples](#12-worked-examples-default-policy) show how the engine applies them.
 
 ## 1. Goals
 
-- **Explainable:** every verdict decomposes into findings, dimension contributions and named rules.
-- **Safe aggregation:** a single critical issue is never averaged away. Gates and floors guarantee this.
-- **Honest:** confidence and coverage are first-class, and `LOW_RISK` is never "secure".
-- **Deterministic:** same inputs + same policy hash → same verdict. The LLM can only escalate, within a cap.
+- Show which findings contributed to the score and which rules set the verdict.
+- Use **gates** to block specific changes and **floors** to set a minimum verdict.
+- Show which checks ran and where evidence is missing. A low score alone cannot establish that a change is safe.
+- Produce the same base verdict for the same inputs and policy. Keep any AI adjustment and human override visible.
 
 ## 2. Verdicts (ordered)
 
@@ -196,24 +198,30 @@ Every gate and floor can be enabled or disabled in policy. A team may add a stri
 
 ## 10. Coverage rule
 
-Coverage level:
-- `high`: all applicable scanners succeeded and ≥ 80% of changed source files are in supported languages and parsed.
-- `medium`: one non-critical scanner failed or was skipped, or 50–80% of files are supported.
-- `low`: otherwise.
+The [scoring code](../backend/app/risk_engine/score.py) counts gaps. Each applicable scanner that did not succeed adds a gap, as does each item listed as unanalysed.
 
-If a scanner **applicable to this PR** failed, or coverage is `low`, the verdict cannot be `LOW_RISK`. It is raised to `REVIEW_REQUIRED` with the reason "Analysis incomplete: <what was not analysed>". Applicable means, for example, Gitleaks always, and OSV only when a lockfile changed.
+| Coverage | Meaning |
+|---|---|
+| High | No recorded gaps |
+| Medium | One gap, with no Gitleaks failure or skip |
+| Low | Multiple gaps, or a single gap with a failed or skipped Gitleaks run |
+
+If an applicable scanner did not succeed, or coverage is low, `coverage.incomplete` sets a minimum verdict of `REVIEW_REQUIRED`. This applies even when one missing scanner leaves coverage at medium.
 
 ## 11. AI escalation and human review
 
-**AI escalation.** If ≥ 1 *validated* AI insight has `severity_suggestion ≥ medium` and `confidence ≥ medium`, the verdict is raised to at most `policy.ai.max_escalation` (default `REVIEW_REQUIRED`). AI never lowers a verdict, never triggers a gate or floor, and does not contribute to the score. `ai_adjusted_verdict` is stored separately from `deterministic_verdict`.
+An AI suggestion must pass evidence checks and have at least medium severity and medium confidence. Under the default policy, it can raise `LOW_RISK` to `REVIEW_REQUIRED`. It cannot lower a verdict, trigger a gate or floor, or change the score. The report keeps `deterministic_verdict` and `ai_adjusted_verdict` separate.
 
-**Human review.** Decisions re-run the deterministic risk engine over stored findings, without re-scanning:
-- `false_positive`: the finding is excluded from scoring, gates and floors, and still listed under "Dismissed".
-- `accept_risk`: excluded from gates and floors, still scored, listed under "Accepted risks" with its reason.
-- `confirm` and `needs_investigation`: no score change; the finding is badged.
-- `override_verdict`: sets `human_override`. The computed verdicts are kept.
+A reviewer can record a decision with a reason. The engine uses the saved findings and original policy to recalculate the result without running the scanners again.
 
-Weights are never changed by review decisions.
+| Decision | Effect |
+|---|---|
+| `false_positive` | Exclude the finding from the score, gates and floors. Keep it in the report. |
+| `accept_risk` | Keep the finding in the score, but exclude it from gates and floors. Record the reason. |
+| `confirm` or `needs_investigation` | Update the review status and keep the score. |
+| `override_verdict` | Show the reviewer’s verdict and reason alongside the computed verdicts. |
+
+Review decisions never change the policy weights.
 
 ## 12. Worked examples (default policy)
 

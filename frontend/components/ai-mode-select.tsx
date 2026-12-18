@@ -20,7 +20,7 @@ export function AIModeSelect() {
       <span aria-hidden="true" className="font-medium">
         AI reasoning
       </span>
-      <div className="inline-flex rounded-md border p-0.5">
+      <div className="inline-flex rounded-md border bg-background p-0.5">
         {OPTIONS.map((o) => (
           <label
             key={o.value}

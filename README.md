@@ -1,10 +1,46 @@
 # PR Sentinel
 
-**Don't just scan code. Understand the risk.**
+**PR Sentinel helps you decide what to check before merging a pull request.**
 
-PR Sentinel is a pre-merge risk intelligence platform for pull requests. It runs established open-source scanners (Semgrep, Gitleaks, OSV-Scanner, GuardDog) and fetches package-registry metadata. It then correlates their findings with repository context: what changed, which dependencies moved, which modules import the changed code, which sensitive areas are touched, and whether related tests changed. A **deterministic**, explainable risk engine decides the verdict. Gemini can optionally add contextual reasoning, and every AI citation is checked against real evidence before it is shown.
+## Why I built it
 
-It complements existing security tools; it does not replace them. **`LOW_RISK` never means "secure"**: it means nothing significant was detected within the analysis performed.
+I built PR Sentinel to answer a question that takes time to check during code review. **What could break in files that this pull request didn’t touch?** A diff shows the edits, but it leaves the reviewer to find the code that depends on them.
+
+Take the **Silent breaker** demo. A developer renames `Order.total` to `Order.total_amount`. The code that creates orders uses the new name, but billing, notifications and reporting still use the old one. The scanner-only baseline rates this change `LOW_RISK`. PR Sentinel follows the imports, shows the three affected files and flags the change as `HIGH_RISK`.
+
+[Try it locally](#quick-start) · [See the report](#screenshots) · [Read the evaluation](docs/evaluation.md)
+
+## Quick start
+
+You need Docker Desktop with Compose v2 and `make`. You can try all four demos without a GitHub token or Gemini key.
+
+```bash
+make up
+```
+
+1. Open [localhost:3000](http://localhost:3000). Choose **Off** under **AI reasoning** for a first run without Gemini.
+2. Click **Run demo** on **Silent breaker**, or paste a [public GitHub pull request](https://github.com/pallets/markupsafe/pull/538) and click **Analyze PR**.
+3. Open **Why** to see which rule set the verdict. In **Blast radius**, look for other files that still use the old field. Check **Coverage** to see which checks ran.
+4. Open a finding to review the evidence. The browser that started the analysis holds the token needed to record a decision.
+
+To run all four demos from a terminal, use the command below. It needs **Python 3.14 or later** on your host. It waits for the backend to start and prints a link to each report. Start a fresh demo in the browser if you want to try the review controls.
+
+```bash
+make demo-all AI=never
+```
+
+## Demo scenarios
+
+Each demo uses a synthetic pull request. The scanners run on the example files. The report identifies simulated data, such as package registry details.
+
+| Demo | What to look for | Expected verdict |
+|---|---|---|
+| Silent breaker | Three modules still read `Order.total`. The rule for outdated references raises the verdict even with a score of 10/100. | `HIGH_RISK` |
+| Suspicious new dependency (`trojan-horse`) | Billing imports a package with several warning signs, including network access during installation. GuardDog checks the synthetic package source. | `HIGH_RISK` |
+| Clean refactor | The public interface stays the same and the author updates the tests. | `LOW_RISK` |
+| Leaked cloud credentials (`leaked-secret`) | Gitleaks finds a synthetic AWS key. The report hides its value and the policy blocks the change. | `BLOCK` |
+
+**`LOW_RISK` only means that the checks that ran found no significant risk.** Always check what the analysis covered.
 
 ## How it works
 
@@ -35,76 +71,62 @@ flowchart TB
     REP --> HUM["Human review<br/>re-scores stored findings"]
 ```
 
-Scanners run as subprocesses with a scrubbed environment, and code from the analysed PR is never executed or installed. The deterministic engine decides the verdict; the AI can only add evidence-checked reasoning on top. Design details: [docs/architecture.md](docs/architecture.md).
+PR Sentinel compares the pull request with its base, runs the relevant scanners and follows imports to find files that may be affected. It then applies the same [policy rules](docs/risk-model.md) to every analysis under that policy version.
+
+The score sets a starting verdict. A **floor** sets a minimum verdict when a specific risk appears. A **gate** can block a change regardless of the score. For example, a newly committed credential can trigger `BLOCK` even when the rest of the change looks routine.
+
+Gemini is optional. PR Sentinel checks the evidence behind each AI suggestion. Under the default policy, a validated concern can raise `LOW_RISK` to `REVIEW_REQUIRED`. It can never lower a verdict, block a change or change the score. A reviewer can record a decision with a reason, and the engine recalculates the result from the stored findings.
 
 ## Screenshots
 
-All screenshots show synthetic demo scenarios.
+These reports come from the synthetic demos. Click any image to see the details.
 
-| | |
+| Start an analysis | Read the verdict |
 |---|---|
-| ![Landing page with PR URL form, AI reasoning switch and demo scenarios](docs/images/landing.png) | ![Trojan-horse report: High risk verdict raised by the supply_chain.corroborated floor](docs/images/report-verdict.jpg) |
-| **Start:** paste a public PR URL or run a demo; choose whether Gemini may run | **Verdict:** decided by the deterministic engine, with the rule that set it |
-| ![Why this verdict: triggered floors and weighted risk dimensions](docs/images/report-why.jpg) | ![Blast radius of the silent-breaker scenario: three stale dependents still read Order.total](docs/images/blast-radius.jpg) |
-| **Why:** triggered gates and floors, correlated risks, dimension scores | **Blast radius:** modules that still use a renamed field, found through the import graph |
+| ![Choose a public PR or a demo and set the AI mode](docs/images/landing.png) | ![The suspicious dependency raises the verdict to High risk](docs/images/report-verdict.jpg) |
+| **See which rules fired** | **Find code that may break** |
+| ![Rules and scores for the suspicious dependency](docs/images/report-why.jpg) | ![Three files still use Order.total after the rename](docs/images/blast-radius.jpg) |
 
-![Finding detail sheet: heuristic signal with evidence, provenance and review status](docs/images/finding-detail.png)
+Open a finding to see its source, evidence and review status. The report distinguishes scanner results, rule-based warning signs, AI hypotheses and findings confirmed by a reviewer.
 
-**Finding detail:** every finding shows its provenance (scanner, heuristic, AI hypothesis or human-confirmed), evidence and review state.
+![A rule flags changes to payments code and lists the two affected files](docs/images/finding-detail.jpg)
 
-## What it does
+## What the checks cover
 
-| Step | Implementation |
+| Check | What it tells you |
 |---|---|
-| Ingest | Public GitHub PR URL (strict grammar, metadata via REST, content via hardened git), or a synthetic fixture PR |
-| Scan | Semgrep (vendored pinned community rules + custom rules, changed files only), Gitleaks (PR commits only, redacted), OSV-Scanner (base vs head lockfiles), GuardDog (added/changed packages), npm/PyPI registry metadata |
-| Understand | Manifest/lockfile diff (npm, PyPI), import graph (Python `ast`, JS/TS imports) → blast radius, changed symbols, stale dependents, related tests, sensitive paths |
-| Correlate | Heuristic signals (scanner tampering, risky CI workflows, infra changes), supply-chain signals → package risk, import-level reachability, risk groups |
-| Score | Six weighted dimensions (noisy-OR), gates (→ BLOCK), floors (minimum verdict), coverage rule. See [docs/risk-model.md](docs/risk-model.md) |
-| Reason (optional) | Gemini with budgeted, untrusted-content-framed context and no tools; evidence validator; may only escalate, capped at `REVIEW_REQUIRED` |
-| Review | Reviewer marks findings (confirm / false positive / accept risk / needs investigation) or overrides the verdict with a reason; the engine re-scores stored findings |
+| Semgrep | Which changed files match the bundled community rules or custom code rules? |
+| Gitleaks | Did any commit in this PR contain a possible secret? |
+| OSV-Scanner | Which known advisories appeared when the lockfiles changed? |
+| GuardDog and registry metadata | Do new or updated packages show behaviour worth investigating? |
+| Import graph | Which Python, JavaScript or TypeScript files depend on the changed code? Did related tests change? |
+| Repository rules | Did the PR change sensitive areas, CI workflows, infrastructure or scanner settings? |
 
-Verdicts: `BLOCK`, `HIGH_RISK`, `REVIEW_REQUIRED`, `LOW_RISK`. Every report shows why the verdict was reached (gates, floors, risk groups), which scanners ran and their versions, coverage, and limitations. Findings keep four provenance types apart: scanner, heuristic, AI hypothesis and human-confirmed.
+## AI and local settings
 
-## Quick start
+The **AI reasoning** switch applies to new PRs and demos. **Auto** asks Gemini when the analysis finds something to investigate. **Always** requests Gemini for every analysis if the server allows it. **Off** requests a run without Gemini. The browser remembers the choice in local storage.
 
-Prerequisites: Docker Desktop (Compose v2) and `make`. Host-side development additionally needs [uv](https://docs.astral.sh/uv/) and Node 24 with pnpm.
+If the browser blocks storage, the switch can show **Off** while the request uses **Auto**. Use `make demo-all AI=never` or leave Gemini unconfigured when you need to guarantee that no request goes to Gemini.
 
-```bash
-make up                   # creates .env if missing, builds and starts db, backend, frontend
-open http://localhost:3000
-make demo-all             # waits for the backend, runs the demo scenarios, prints verdicts
-make demo-all AI=never    # same, but never calls Gemini (saves the free-tier quota)
-```
+`make up` creates `.env` if it is missing. These settings are optional.
 
-Then either paste a public GitHub PR URL (for example `https://github.com/pallets/markupsafe/pull/538`) or start a demo scenario from the landing page. The **AI reasoning** switch under the URL field sets the mode for new analyses: *Auto* (Gemini runs only when the PR has signals), *Always*, or *Off* (deterministic only). The verdict is deterministic in every mode.
-
-Optional configuration in `.env`:
-
-| Variable | Effect |
+| Variable | Purpose |
 |---|---|
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Enable AI reasoning (both required; model id from Google's current model list). Without them every analysis is fully deterministic and the report says so. Only public repositories and synthetic fixtures are ever sent. |
-| `GITHUB_TOKEN` | Raises the GitHub API limit from 60 to 5,000 requests/hour (read-only public access is enough). |
-| `RATE_LIMIT_PER_HOUR` | Analyses per client IP per hour (default 30 locally). |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Set both to enable Gemini. The model receives selected context from public PRs or synthetic demos. If Gemini fails, the report shows the failure and keeps the rule-based verdict. |
+| `GITHUB_TOKEN` | Raises the request limit for public GitHub data. Read-only access is enough. |
+| `RATE_LIMIT_PER_HOUR` | Sets how many analyses each client IP can start per hour. The local default is 30. |
 
-Postgres is exposed on `localhost:5433`, and the API on `localhost:8000` (docs at `/api/docs`). Both bind to 127.0.0.1 only.
-
-## Demo scenarios
-
-All demo and evaluation scenarios are **synthetic**. Everything simulated is disclosed in the report.
-
-| Scenario | What it shows | Verdict |
-|---|---|---|
-| Trojan horse | New npm package with install-time network access, obfuscated code and env+network behaviour, imported by billing code. GuardDog runs for real on an inert synthetic package. Registry metadata is simulated. | `HIGH_RISK` (corroborated supply-chain signals) |
-| Silent breaker | `Order.total` renamed; three modules (one in billing) still read the old name | `HIGH_RISK` (stale dependents), although the weighted score is only 10 |
-| Clean refactor | Behaviour-preserving refactor with updated tests | `LOW_RISK` with no manufactured findings |
-| Leaked secret | Synthetic AWS key committed to settings | `BLOCK` (secret gate), value redacted everywhere |
+The [API docs](http://localhost:8000/api/docs) and PostgreSQL (`localhost:5433`) are available only on the local machine.
 
 ## Evaluation
 
-`make eval` runs 17 labelled scenarios (16 synthetic, 1 with a real vulnerable package) through the real pipeline in three modes: a scanner-only baseline, the deterministic engine, and engine + LLM (only when Gemini is configured). It writes the measured numbers to [docs/evaluation.md](docs/evaluation.md). Read the caveats there: the dataset is small and self-authored, so it shows that designed behaviours work. It is not a general accuracy estimate.
+In the [recorded evaluation](docs/evaluation.md), the scanner-only baseline flagged 9 of the 13 cases labelled as needing attention. PR Sentinel flagged all 13 without Gemini. It matched the exact expected verdict in 14 of 17 cases. In the other three, it asked for review where the label called for high risk.
+
+The project uses 17 examples written for this evaluation. One includes a real version of lodash with published advisories. These results describe those examples only. Gemini completed 8 of 17 requests before hitting its quota, so the run gives limited evidence about AI performance.
 
 ## Development
+
+For development outside Docker, install [uv](https://docs.astral.sh/uv/), Node 24 and pnpm.
 
 ```bash
 make help            # all commands
@@ -114,7 +136,7 @@ make lint            # ruff, ruff format --check, mypy, eslint, tsc
 make eval            # evaluation harness → eval-results/ + docs/evaluation.md
 ```
 
-Project layout: `backend/app/{api,core,schemas,models,persistence,ingestion,scanners,analysis,risk_engine,llm,workflow,services,rules}`, `backend/{migrations,tests,evaluation}`, `frontend/`, `fixtures/scenarios/`, `docs/`. Agent and contributor rules are in [AGENTS.md](AGENTS.md).
+The backend lives in `backend/app/`, the UI in `frontend/` and the demo data in `fixtures/scenarios/`. See [AGENTS.md](AGENTS.md) for contributor guidelines.
 
 ## Documentation
 
@@ -126,15 +148,16 @@ Project layout: `backend/app/{api,core,schemas,models,persistence,ingestion,scan
 | [docs/security-model.md](docs/security-model.md) | Threat model and controls |
 | [docs/evaluation.md](docs/evaluation.md) | Method, caveats and measured results |
 | [fixtures/README.md](fixtures/README.md) | Scenario format and labels |
-| [AI_USAGE.md](AI_USAGE.md) | How AI tools were used to build this: models, workflow, corrections, verification. Config in [.claude/](.claude/README.md), session history in [docs/ai/sessions/](docs/ai/sessions/README.md) |
+| [DESIGN.md](DESIGN.md) | UI palette, meaning colours (verdicts, provenance), typography and shape rules. |
+| [AI_USAGE.md](AI_USAGE.md) | How I used AI, what I corrected and how I checked the results. Includes [configuration](.claude/README.md) and [session excerpts](docs/ai/sessions/README.md). |
 
 ## Limitations (MVP)
 
-- Public GitHub repositories only; npm and PyPI dependency intelligence; Python/JS/TS import graph.
-- Reachability is import-level, not call-graph. Tests are never executed. PR code is never executed, built or installed.
-- No accounts: reviews use a per-analysis capability token held by the browser that started the analysis.
-- Semgrep community rules are vendored under the Semgrep Rules License, which permits internal use. Review the licence before offering this as a hosted service.
+- PR Sentinel supports public GitHub PRs and local demos. It checks dependencies from npm and PyPI.
+- The import graph shows which files depend on each other. It cannot prove which functions run at runtime.
+- The analysis checks whether related tests changed. It never runs the PR’s tests, builds the submitted code or installs its dependencies.
+- There are no user accounts. Review access depends on the token saved in the browser.
 
 ## Security note
 
-PR Sentinel analyses untrusted repositories. In this local-first MVP, scanners run as restricted subprocesses inside the backend container. They get a scrubbed environment, timeouts and resource limits, and no application secrets. **Do not expose this deployment publicly**: a separate secret-free scanner sandbox is required first (see [docs/security-model.md](docs/security-model.md) §6).
+**Keep this deployment local.** Scanners run as restricted subprocesses in the backend container. They share the backend’s operating system user even though the runner limits resources and removes application secrets from their environment. Public hosting requires a [separate scanner sandbox](docs/security-model.md) without access to application secrets. Review the Semgrep Rules License before offering a hosted service.

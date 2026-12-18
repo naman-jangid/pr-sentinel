@@ -22,7 +22,7 @@ function Sensitive({ categories }: { categories: string[] }) {
         <Badge
           key={c}
           variant="outline"
-          className="border-orange-300 text-orange-900 dark:text-orange-200"
+          className="border-pink-300 text-pink-900 dark:text-pink-200"
         >
           sensitive: {humanize(c)}
         </Badge>
@@ -33,7 +33,7 @@ function Sensitive({ categories }: { categories: string[] }) {
 
 const CHANGE_STYLE: Record<ChangedSymbol["change"], string> = {
   removed: "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-100",
-  signature_changed: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100",
+  signature_changed: "bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-100",
   added: "bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100",
 };
 
@@ -61,7 +61,7 @@ export function BlastRadiusPanel({ blast }: { blast: BlastRadius | null }) {
   if (!blast) {
     return (
       <section aria-labelledby="blast-h" className="space-y-2 rounded-xl border bg-card p-5">
-        <h2 id="blast-h" className="text-lg font-semibold">
+        <h2 id="blast-h" className="text-lg font-[540]">
           Blast radius
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -80,7 +80,7 @@ export function BlastRadiusPanel({ blast }: { blast: BlastRadius | null }) {
   return (
     <section aria-labelledby="blast-h" className="space-y-4 rounded-xl border bg-card p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="blast-h" className="text-lg font-semibold">
+        <h2 id="blast-h" className="text-lg font-[540]">
           Blast radius
         </h2>
         <p className="font-mono text-xs text-muted-foreground">
@@ -121,7 +121,7 @@ export function BlastRadiusPanel({ blast }: { blast: BlastRadius | null }) {
             </p>
             <ul className="space-y-1.5">
               {blast.stale_dependents.map((s) => (
-                <li key={`${s.path}:${s.imports_from}`} className="space-y-1 rounded-md border border-orange-300 p-2 text-xs">
+                <li key={`${s.path}:${s.imports_from}`} className="space-y-1 rounded-md border border-pink-300 p-2 text-xs">
                   <p className="flex flex-wrap items-center gap-1.5">
                     <span className="font-mono font-medium">{s.path}</span>
                     {s.is_test ? <Badge variant="outline">test</Badge> : null}
@@ -175,7 +175,7 @@ export function BlastRadiusPanel({ blast }: { blast: BlastRadius | null }) {
               <li key={`${t.path}:${t.for_file}:${i}`} className="flex flex-wrap items-center gap-1.5">
                 <Badge
                   variant={t.updated ? "secondary" : "outline"}
-                  className={t.updated ? undefined : "border-amber-400"}
+                  className={t.updated ? undefined : "border-violet-400"}
                 >
                   {t.updated ? "updated" : "not updated"}
                 </Badge>

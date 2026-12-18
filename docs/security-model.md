@@ -1,6 +1,8 @@
 # PR Sentinel — Security Model
 
-Status: Phase 0 design for the local-first MVP. PR Sentinel analyses **untrusted** code, so its own attack surface matters as much as the risks it reports.
+**Run this version locally.** The backend and scanners share a container and operating system user. The runner limits what each scanner receives and how many resources it can use. Before public hosting, scanners need a separate environment with no access to application secrets.
+
+A pull request can contain misleading instructions, unexpected files or sensitive values. This document explains how PR Sentinel handles those inputs and where risks remain.
 
 ## 1. Assets
 

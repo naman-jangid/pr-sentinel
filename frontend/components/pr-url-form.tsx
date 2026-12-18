@@ -42,7 +42,7 @@ export function PrUrlForm() {
           aria-label="Pull request URL"
           aria-invalid={message ? true : undefined}
           placeholder="https://github.com/owner/repo/pull/123"
-          className="h-10 sm:flex-1"
+          className="h-10 bg-background sm:flex-1"
           {...register("prUrl")}
         />
         <Button type="submit" disabled={isSubmitting} className="h-10">

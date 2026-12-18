@@ -37,7 +37,7 @@ export function DemoScenarios() {
   return (
     <section aria-labelledby="demo-heading" className="space-y-3">
       <div>
-        <h2 id="demo-heading" className="text-lg font-semibold tracking-tight">
+        <h2 id="demo-heading" className="text-lg font-[540] tracking-tight">
           Try a demo scenario
         </h2>
         <p className="text-sm text-muted-foreground">

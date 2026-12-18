@@ -1,15 +1,16 @@
 # PR Sentinel — Architecture
 
-Status: Phase 0 design, scoped for the MVP milestone (Wednesday 2026-12-16). Requirements live in [`SPEC.md`](../SPEC.md); scoring in [`risk-model.md`](risk-model.md); threats and controls in [`security-model.md`](security-model.md).
+A browser sends a pull request URL or demo name to FastAPI. The backend runs the checks, records progress and saves the report in PostgreSQL. The browser reads progress and results through the same API.
+
+See the [requirements](../SPEC.md), [scoring rules](risk-model.md) and [security controls](security-model.md) for details.
 
 ## 1. Principles
 
-1. **Modular monolith.** One backend process, clear internal module boundaries, no microservices.
-2. **Deterministic first.** Scanners, graph analysis and the risk engine produce the verdict. The LLM explains and may flag; it never decides.
-3. **Pure core, thin edges.** `analysis/` and `risk_engine/` are pure functions over typed inputs (no I/O, no DB, no LLM), so they are trivially unit-testable.
-4. **Fail soft.** Scanner or LLM failure degrades to a `partial` report with explicit coverage notes. Only ingestion/workspace failures fail an analysis.
-5. **Untrusted by default.** PR content, diffs, package metadata and LLM output are data, never instructions or code.
-6. **Simple to run.** `docker compose up` is the whole stack. No Redis, queues or graph databases.
+1. **Keep deployment simple.** Docker Compose starts the frontend, backend and database. The backend runs the workflow in one process with separate modules for each task.
+2. **Make decisions repeatable.** The same findings and policy produce the same base verdict. The report shows AI adjustments and reviewer decisions separately.
+3. **Keep scoring easy to test.** The functions in `analysis/` and `risk_engine/` take typed inputs. They do no file, network or database work.
+4. **Show what failed.** If a scanner fails, the report explains the gap. If Gemini fails, the base verdict still stands. Errors while fetching a PR, preparing its files, reading the diff or generating the report stop the analysis.
+5. **Treat external content as data.** PR text, code, package metadata and AI output cannot give instructions to the application.
 
 ## 2. Runtime view
 
@@ -160,14 +161,19 @@ class AnalysisState(TypedDict, total=False):
 | `validate_evidence` | Validate every AI citation; apply capped escalation | soft → AI output discarded |
 | `generate_report` | Template summary, recommended actions, limitations; persist all in one transaction | fatal (DB) |
 
-Transient-error retries (GitHub 5xx, registry timeouts, Gemini 429/5xx) use LangGraph `RetryPolicy(max_attempts=2–3, backoff)` on the relevant nodes only. Scanner subprocesses are **not** retried: a timeout is a result.
+A scanner timeout is recorded as a result. The Gemini client can retry network errors and HTTP 500, 502, 503 or 504 twice. It does not retry quota errors (429) or read timeouts.
 
 ### 5.3 AI routing (`route_ai`)
 
-- `ai_mode=never` → skip (`disabled_by_request`).
-- No `GEMINI_API_KEY` → skip (`not_configured`).
-- `ai_mode=always` → run.
-- `ai_mode=auto` → run if **any** of: an introduced finding ≥ medium; a sensitive category touched; changed public symbols with dependents; dependency changes; a PR body that is non-trivial and code changes of 30 or more lines (intent check). Otherwise skip (`no_signals`).
+The browser offers **Auto**, **Always** and **Off** for both public PRs and demos. The backend [checks these conditions in order](../backend/app/workflow/nodes.py).
+
+1. **Off** (`ai_mode=never`) skips Gemini with `disabled_by_request`.
+2. If the server policy disables AI, the reason is `disabled_by_policy`.
+3. If either the model or key is missing, the reason is `not_configured`.
+4. If the request or policy specifies `always`, run Gemini.
+5. In **Auto**, run Gemini when the analysis reports a finding, a dependency change, a sensitive file or a module that depends on changed code. Otherwise record `low_signal`.
+
+The [risk model](risk-model.md) defines which validated suggestions can raise a verdict.
 
 ### 5.4 Why no checkpointer
 

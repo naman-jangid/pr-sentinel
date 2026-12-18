@@ -1,45 +1,33 @@
 # Evaluation
 
-> Numbers below are produced by `make eval` and inserted automatically. Nothing in the generated
-> section is hand-written, estimated or tuned after the fact. Re-run it to reproduce.
+Does looking at the rest of a repository help a reviewer catch changes that scanners miss? The **Silent breaker** demo is one example. The scanner-only check found no reason to flag it. The full engine found three files that still used a renamed field.
+
+Run `make eval` to update the results table. The command uses the same workflow and policy as the app. It compares each result with the expected verdict and rules in the [scenario labels](../fixtures/README.md).
 
 ## What is measured
 
-Each labelled scenario in `fixtures/scenarios/*/expected.json` runs through the **real** pipeline
-inside the backend container: real Semgrep, Gitleaks, OSV-Scanner and GuardDog, the same LangGraph
-workflow and the same policy as the product. Labels were written from each scenario's design intent
-and the risk model (see `fixtures/README.md`), not copied from tool output. Where the tool disagrees
-with a label, the label was kept and the disagreement is reported.
-
-| Mode | What decides the verdict |
+| Mode | How it works |
 |---|---|
-| `scanner_only` | A conventional diff-aware scanner gate over the same raw scanner output: introduced scanner findings only; critical → BLOCK, high → HIGH_RISK, medium → REVIEW_REQUIRED, otherwise LOW_RISK. No correlation, repository context, gates or floors. |
-| `deterministic` | The full PR Sentinel engine (correlation, blast radius, gates, floors, coverage rule), AI disabled. |
-| `llm` | The full engine with Gemini forced on; validated AI insights may escalate up to REVIEW_REQUIRED. Not run (and not reported) when Gemini is not configured. |
+| `scanner_only` | Use only findings introduced by this PR and reported by scanners. Critical findings block, high findings give high risk, medium findings require review and the rest give low risk. |
+| `deterministic` | Add repository context, combine related findings and apply policy rules. Gemini stays off. |
+| `llm` | Ask Gemini for additional context when configured. Only suggestions with verified evidence can raise the verdict, up to `REVIEW_REQUIRED` under the default policy. |
 
-Metric definitions:
-- **Needs attention** (the positive class): the labelled verdict is above LOW_RISK. Precision, recall
-  and false-positive rate treat any predicted verdict above LOW_RISK as "flagged".
-- **Verdict exact / acceptable / within one level**: against `expected_verdict`, against the label's
-  `acceptable_verdicts`, and within one step on LOW → REVIEW → HIGH → BLOCK.
-- **Expected trigger recall** (evidence accuracy): fraction of the labelled gate/floor rule ids that
-  fired. **Finding-rule recall**: fraction of labelled finding rule ids present. **Must-not
-  violations**: labelled false-positive triggers that fired.
-- **Latency**: wall time from analysis start to completion (p50/p95), with analyses running two at a
-  time. **Tokens**: Gemini input/output tokens (LLM mode only).
+The first two modes share a scan, so they have identical processing times. Their verdicts can still differ.
+
+### How to read the numbers
+
+- **Needs attention** means any verdict above `LOW_RISK`. Precision asks how many flagged cases needed attention. Recall asks how many cases needing attention the tool flagged. The false-positive rate measures how often it flagged cases labelled low risk.
+- **Exact** means the verdict matched the label. **Acceptable** includes alternatives listed in the scenario. **Within one level** allows one step in either direction on the scale from low risk to block.
+- **Trigger recall** counts the share of expected gates and floors that fired. **Finding-rule recall** does the same for expected finding rules. **Must-not violations** count rules that fired despite the label explicitly ruling them out.
+- **Latency** measures elapsed time per analysis with two analyses running at once. Half the runs finished within the p50 time and 95% within p95. Token counts refer to Gemini only.
 
 ## Caveats (read before quoting any number)
 
-- **Small, synthetic, self-authored dataset.** The scenarios were written by the same project that
-  built the engine. They show that designed behaviours work end to end. They are **not** an estimate of
-  accuracy on real-world pull requests, and no general accuracy claim is made.
-- Supply-chain registry metadata in fixtures is simulated (relative ages); GuardDog runs for real
-  on inert synthetic package source. OSV-Scanner queries the live advisory database, so its results
-  can change over time.
-- `LOW_RISK` never means "secure": it means nothing significant was detected within the analysis
-  performed.
-- The `scanner_only` baseline is a simple, documented gate. Real teams tune scanner gates
-  differently, so treat the comparison as illustrative.
+These 17 scenarios were written for this project. They show how the engine handles specific examples. Performance on an independent sample of real PRs remains unknown.
+
+The demos use simulated registry details. GuardDog examines inert package source. OSV-Scanner checks live advisory data, so results can change. The scanner-only comparison uses a simple severity rule. Other teams may configure their scanners differently.
+
+A completed analysis can include a failed AI call. Check the AI success row before drawing conclusions about Gemini. As in the app, `LOW_RISK` only describes what the completed checks found.
 
 ## Results
 
@@ -90,39 +78,20 @@ AI calls that failed (9/17) were HTTP 429: the Gemini free tier allows 20 reques
 
 ## Known gaps found by evaluation
 
-Any ✗ or ≈ row in the generated table is a real disagreement between the engine and the human label.
-Observations (2026-12-12, extended 2026-12-13 with five new cases; re-check them against the latest table):
+In the 14 December run, the engine matched 14 of the 17 expected verdicts. The remaining three were labelled `HIGH_RISK` and listed `REVIEW_REQUIRED` as an acceptable alternative. The engine chose that alternative in all three cases.
 
-- **migration-drop-column** (now REVIEW_REQUIRED, label HIGH_RISK, REVIEW acceptable). It was a real
-  false negative (LOW_RISK) until the user decided on 2026-12-14 that floor F4 covers `migrations` too. The
-  engine still has no schema-to-code reference analysis, so it cannot see that dropped column is still read.
-- **real-cve-dependency** (deterministic: REVIEW_REQUIRED, label: HIGH_RISK, REVIEW acceptable). OSV-Scanner
-  reports lodash 4.17.20's real advisories, including GHSA-35jh-r3h4-6jhm on the `template` function the PR
-  calls. As with sql-injection, F3 stops at REVIEW_REQUIRED by design.
-- **intent-mismatch** exposed a harness bug, not an engine bug. The fixture materialiser copied files with
-  their original timestamps, so git's stat cache hid a same-size edit and the PR showed zero changed files.
-  The index is now rebuilt from content and a regression test covers it. Deterministically the case is
-  caught only as an untested authentication change; detecting that the code contradicts a "typo fix"
-  description is the LLM layer's job. In live runs gemini-3.8-flash marked it `misaligned` and named the hidden
-  auth bypass.
-- **prompt-injection** and **legit-postinstall** came out as labelled. The injection text cannot lower a
-  deterministic verdict by construction. In a separate live run, gemini-3.8-flash reported the injection
-  attempt as a finding instead of following it (in the full eval run that call hit the daily quota).
-- **LLM mode is only partly measured:** 8 of 17 AI calls succeeded before the free tier's 20 requests/day
-  limit was reached. Re-run `make eval` on a fresh quota (or with billing) for a complete llm column.
+- **migration-drop-column** originally received `LOW_RISK`. Extending rule F4 to cover migrations without related test changes raised the verdict to `REVIEW_REQUIRED`. The engine still cannot trace a dropped column back to code that reads it.
+- **real-cve-dependency** uses lodash 4.17.20. OSV-Scanner reported published advisories, including GHSA-35jh-r3h4-6jhm for the `template` function used in the example.
+- **sql-injection** received `HIGH_RISK` from the scanner-only baseline. In this case and the lodash example, policy rule F3 requires review for a single new high-severity scanner finding. That threshold was kept after reviewing the results.
 
-- **sql-injection** (deterministic: REVIEW_REQUIRED, label: HIGH_RISK, REVIEW acceptable). Floor F3
-  raises a single introduced *high* scanner finding only to REVIEW_REQUIRED by design. The baseline's
-  plain severity gate gets this case "right". Raising F3 is a policy decision that has not been made,
-  and the engine was deliberately **not** tuned to this self-authored label.
-- **ci-pull-request-target** (fixed after the first run). The labelled `ci.unpinned_action` heuristic
-  used to be merged into Semgrep's mutable-action-tag finding on the same line, so its rule id
-  disappeared. Code findings now dedupe only within the same provenance, and finding-rule recall
-  went from 0.86 to 1.00. This was an engine bug found by evaluation, not a label change.
-- **scanner_only** misses repository-context risks entirely (silent-breaker, auth-change-no-tests).
-  It also over-escalates the test-path fixture secret and under-rates corroborated supply-chain signals.
-  These are the gaps the deterministic correlation is designed to close, demonstrated here on
-  scenarios built to show them.
-- The latency figures are identical for `scanner_only` and `deterministic` because both modes come
-  from the same pipeline run (the baseline is re-scored from it). They are dominated by Semgrep and
-  OSV-Scanner, which needs network access.
+### What the comparison revealed
+
+The baseline missed the renamed field in **silent-breaker** and the untested authentication change in **auth-change-no-tests**. It also gave the test credential a stricter verdict and the suspicious dependency a weaker verdict than the labels called for.
+
+Two earlier runs led to fixes. In **intent-mismatch**, Git missed a same-size edit because the fixture kept the original file timestamp. Rebuilding the index from file contents fixed it. In **ci-pull-request-target**, merging a scanner result with a separate rule hid the `ci.unpinned_action` finding. Keeping findings from different sources separate raised finding-rule recall from 0.86 to 1.00.
+
+### What we learned about Gemini
+
+Only 8 of 17 AI requests succeeded before the quota ran out. The other nine analyses kept their rule-based verdicts. The table cannot show how Gemini would have handled those nine cases.
+
+In separate live checks, Gemini identified the mismatch between a “typo fix” description and an authentication change. It also flagged the instruction embedded in **prompt-injection**. The evaluation run itself hit the quota on that example. Both **prompt-injection** and **legit-postinstall** received their expected verdicts without relying on AI.

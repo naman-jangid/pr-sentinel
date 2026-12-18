@@ -4,12 +4,12 @@ import type { ReportSummary } from "@/types/api";
 export function SummarySection({ summary }: { summary: ReportSummary }) {
   return (
     <section aria-labelledby="summary-h" className="space-y-3 rounded-xl border bg-card p-5">
-      <h2 id="summary-h" className="text-lg font-semibold">
+      <h2 id="summary-h" className="text-lg font-[540]">
         Summary
       </h2>
       <p className="text-sm whitespace-pre-wrap">{summary.deterministic}</p>
       {summary.ai ? (
-        <div className="space-y-1 rounded-lg border border-dashed border-violet-400 p-3">
+        <div className="space-y-1 rounded-lg border border-dashed border-indigo-400 p-3">
           <p className="text-xs font-medium text-muted-foreground">
             AI summary (hypothesis; citations validated)
           </p>

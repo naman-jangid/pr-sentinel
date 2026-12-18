@@ -1,26 +1,23 @@
-# TODO — PR Sentinel MVP (target: Wednesday 2026-12-16)
+# PR Sentinel tasks
 
-## ▶ NEXT
+## Next steps
 
-**Re-theme, then record and submit.** All planned MVP work is done, Gemini is verified live, and the code is on GitHub.
+The local MVP is complete. The remaining work is to check the demo and prepare the submission.
 
-0. *(You + agent)* Re-theme the UI away from the orange/amber look: start a new Claude Code session,
-   run `/mcp`, pick `getdesign`, sign in, then ask for a design from getdesign.md applied as the
-   Tailwind theme. Keep verdict colours distinguishable; retake the README screenshots in `docs/images/`.
-1. *(You, 15 min)* Rehearse with Docker Desktop running:
-   `make up && make demo-all AI=never` (no Gemini calls), then open http://localhost:3000. Walk through trojan-horse →
-   silent-breaker → clean-refactor → leaked-secret, and accept one risk to show re-scoring.
-2. *(You)* Read [AI_USAGE.md](AI_USAGE.md) and fix anything you remember differently (your hand edits especially).
-3. *(You)* Share https://github.com/naman-jangid/pr-sentinel with the reviewer once CI is green.
-4. If anything breaks during rehearsal, paste into Claude Code:
+1. Rehearse with Docker Desktop running. Use `make up && make demo-all AI=never`. `AI=never` makes no Gemini call and applies only to that run.
+2. Start **Silent breaker** in [the browser](http://localhost:3000) to try the review controls. Show the three files that still read the renamed field, record a decision and explain how the verdict changes.
+3. Check the personal introduction in [README.md](README.md) and the contribution details in [AI_USAGE.md](AI_USAGE.md) against your experience.
+4. Record the walkthrough, upload it to YouTube as unlisted and check that both the video and [public repository](https://github.com/naman-jangid/pr-sentinel) open while signed out. Include both links and a short bio in the submission email.
 
-```
-Continue from TODO.md. During the demo rehearsal <describe what happened>. Fix it with a test,
-keep CI green, commit and push to origin main (noreply author email only; never push tags).
-Finish with PROJECT_CONTEXT.md and TODO.md updated and a short status summary.
-```
+## Open demo issues
 
----
+- [x] Make the AI switch and both submission paths use the same value when browser storage is unavailable, with a test that selects Off with storage blocked and checks for `ai_mode=never` (fixed 18 December 2026).
+- [x] Align the CLI wait limit with the backend limit: the CLI now waits 660 seconds and links the report if the analysis is still running (fixed 18 December 2026).
+- [x] Support older host Python versions in `scripts/demo.py` (parenthesised exception tuple; checked with Python 3.12, 18 December 2026).
+
+## MVP build history
+
+The original target was 16 December 2026. The sections below record the work by milestone.
 
 ## Sat 12 Dec
 - [x] Phase 0: SPEC, AGENTS, CLAUDE, PROJECT_CONTEXT, docs (architecture, risk model, security model, implementation plan)
@@ -52,9 +49,10 @@ Finish with PROJECT_CONTEXT.md and TODO.md updated and a short status summary.
 - [x] Push + CI verification (github.com/naman-jangid/pr-sentinel, 2026-12-14)
 - [x] AI-usage record: AI_USAGE.md, `.claude/` snapshot, session export in `docs/ai/sessions/` (2026-12-15)
 - [x] README polish (2026-12-18): architecture diagram, screenshots, AI reasoning switch (Auto/Always/Off) in the UI, `make demo-all AI=never`, demo script waits for readiness
-- [ ] Buffer: fixes, rehearse demo, freeze
+- [x] Simplified the reviewer documentation, checked the demo changes and updated the evaluation summary (18 December 2026).
+- [x] Re-themed the UI from [DESIGN.md](DESIGN.md): indigo and warm greys, no orange or yellow, semantic verdict colours, Inter; README screenshots retaken (18 December 2026).
 
-## Cut line (drop in this order if behind)
+## Original fallback plan
 Settings page → JS/TS symbol diff → GuardDog on real registry packages → LLM mode in evaluation → CI workflow.
 
 ## Post-MVP backlog

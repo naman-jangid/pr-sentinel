@@ -1,18 +1,24 @@
 # PROJECT_CONTEXT.md
 
-> A concise hand-off file for switching between Claude Code, Cursor and other agents. Keep it current: update it at the end of every task.
-
-**Last updated:** 2026-12-18 — README diagram + screenshots; AI reasoning switch in the UI; `make demo-all AI=never` with readiness wait
-**Milestone:** working, demonstrable MVP by **Wednesday 2026-12-16**
+**Last updated 18 December 2026.** The local MVP is ready for rehearsal. See [TODO.md](TODO.md) for the remaining demo work and [README.md](README.md) for setup.
 
 ## Vision
 
-PR Sentinel is a pre-merge risk intelligence platform. It correlates security scanner output with repository context (diff, dependency changes, import-graph blast radius, sensitive paths, test coverage) in a deterministic, explainable risk engine. Gemini adds evidence-validated contextual reasoning. It complements existing scanners and never replaces them. The LLM never decides; `LOW_RISK` never means "secure".
+PR Sentinel helps reviewers see what a pull request could affect. It compares scanner results with the changed files, dependencies, imports and related tests. Policy rules explain the verdict. Gemini can add suggestions backed by evidence, and a human can record a decision. `LOW_RISK` describes the checks that ran and gives no guarantee of safety.
+
+## Current status
+
+- **Run locally** with `make up`, then open [localhost:3000](http://localhost:3000). Run `make demo-all AI=never` to try all four examples without Gemini.
+- **Demos** — Silent breaker and the suspicious dependency give `HIGH_RISK`. Clean refactor gives `LOW_RISK`. The synthetic credential gives `BLOCK`. To try a review, start the analysis in the browser so it has the review token.
+- **Reviews** — `POST /analyses/{id}/reviews` records the reason and recalculates the result from saved findings and the original policy. The Settings page is read-only.
+- **Evaluation** — In [run 20261214T083128Z](docs/evaluation.md), the deterministic engine flagged 13 of 13 cases needing attention. The scanner-only baseline flagged 9. The engine matched the exact verdict on 14 of 17 cases and an acceptable verdict on all 17. Only 8 of 17 Gemini calls succeeded. These are project examples, not a benchmark of real PRs.
+- **Checks on 18 December** — `make test` and `make lint` passed on the demo changes at `988e648`. The CLI checks used simulated API responses for startup, failure handling and the AI setting.
+- **Open issues** — None for the demo. The AI switch keeps its choice in memory when browser storage is blocked, and the CLI waits 660 seconds (backend limit 600). See [TODO.md](TODO.md).
 
 ## Architecture (one screen)
 
 - **Services:** `frontend` (Next.js 16) → `backend` (FastAPI + in-process LangGraph workflow + scanner subprocesses) → `db` (PostgreSQL 16 on host port **5433**). Run with Docker Compose.
-- **Workflow (planned):**
+- **Workflow**
   1. `ingest_pr`, `prepare_workspace`, `analyze_diff`
   2. In parallel: semgrep, gitleaks, dependency diff → (osv, guarddog, registry metadata), and import graph → blast radius
   3. `correlate`, then `score` (gates and floors)
@@ -20,7 +26,7 @@ PR Sentinel is a pre-merge risk intelligence platform. It correlates security sc
   5. `report`
 - **Sources:** public GitHub PRs (REST metadata + hardened git), or synthetic fixtures in `fixtures/scenarios/`, which materialise as a temporary git repo.
 - **Data:** 4 tables: `analyses` (with JSONB report sections), `analysis_steps`, `findings`, `review_decisions`. Every enum column has a DB check constraint.
-- **Policy:** `backend/app/rules/policy.yaml` (from T3), hashed and snapshotted per analysis.
+- **Policy:** `backend/app/rules/policy.yaml`. Each analysis keeps a copy and its hash.
 
 ## Key decisions (details: docs/architecture.md §13)
 
@@ -41,7 +47,9 @@ PR Sentinel is a pre-merge risk intelligence platform. It correlates security sc
 | D13 | Gemini via REST through `SafeHttpClient` (no `google-genai` SDK) |
 | D14 | `make eval` runs in-process in the backend container |
 
-## Completed
+## Build history
+
+These notes describe the project at each step. Earlier test counts, placeholder steps and runtime versions refer to those milestones.
 
 - **Phase 0:** SPEC, AGENTS, CLAUDE, docs (architecture, risk model, security model, implementation plan), TODO.
 - **T1 Foundation (2026-12-12):**
@@ -88,14 +96,7 @@ PR Sentinel is a pre-merge risk intelligence platform. It correlates security sc
   - Real PR pallets/markupsafe#538 via the UI → REVIEW_REQUIRED (coverage low: honest, since most scanners are not built yet)
   - Browser check of both flows
 
-## Current status
-
-The MVP is functionally complete: `make up` → http://localhost:3000.
-- **Pipeline:** every node is real. Semgrep, Gitleaks, OSV-Scanner, GuardDog, registry metadata, dependency diff, import graph and blast radius, heuristics, correlation, full scoring, AI routing, and Gemini with evidence validation.
-- **Reviews:** `POST /analyses/{id}/reviews`. Finding decisions and verdict overrides re-score the stored findings.
-- **UI:** full report: why this verdict, dimensions, findings with a deep-linked sheet, dependencies, blast radius, AI panel, reviews, coverage, and a read-only policy page.
-- **Evaluation:** `make eval` runs 17 labelled scenarios in 3 modes and writes `docs/evaluation.md`. Run 20261213T054839Z (deterministic): precision 1.00, recall 0.92, FPR 0, exact 0.82, acceptable 0.94, 0 must-not violations. The scanner-only baseline: recall 0.69, exact 0.53. The LLM mode is skipped until Gemini is configured.
-- **Demos:** `make demo-all` gives trojan-horse HIGH_RISK, silent-breaker HIGH_RISK, clean-refactor LOW_RISK and leaked-secret BLOCK. The real PR pallets/markupsafe#538 gives LOW_RISK (score 10, coverage high).
+## Live checks
 
 **Verified live (2026-12-14):**
 1. **Gemini** with `gemini-3.8-flash`, pinned rather than the moving `gemini-flash-latest` alias. On trojan-horse, prompt-injection and intent-mismatch: 3/3 calls succeeded and 11/11 insights passed evidence validation. The model flagged the injection attempt instead of obeying it, and marked intent-mismatch as `misaligned`. Usage: about 1.5–5k input and 0.6–2.7k output tokens per PR. `gemini-3.5-flash-lite` used the same tokens (same prompt) but failed 2/3 times (one over-long quote broke the schema, one HTTP 503), so it is not used.
@@ -104,6 +105,7 @@ The MVP is functionally complete: `make up` → http://localhost:3000.
 ## Known issues / notes
 
 - **Demo polish (2026-12-18).**
+  - UI re-themed (user request: away from the orange/amber look). [`DESIGN.md`](DESIGN.md) holds the palette and the meaning-colour map: BLOCK red, HIGH_RISK pink, REVIEW_REQUIRED violet, LOW_RISK teal; heuristic teal outline, AI indigo dashed, human-confirmed sky. Font Geist → Inter (headings at weight 540). It started from the getdesign.md template the user installed; brand references were removed (master-prompt rule on external companies).
   - The landing page has an **AI reasoning** switch (Auto / Always / Off). It maps to the existing `ai_mode` option (`auto`/`always`/`never`) and is remembered in localStorage (`prs:ai-mode`, `lib/ai-mode.ts`).
   - `scripts/demo.py` waits up to 120 s for `/health/ready`, accepts `--ai`, and prints the AI status per scenario; `make demo-all AI=never` passes it through.
   - README screenshots live in `docs/images/` (synthetic scenarios only). Retake them after any UI theme change. Headless Chrome screenshots of the report page stay on the loading skeleton, so the report shots were taken in a normal browser.
@@ -148,7 +150,7 @@ The MVP is functionally complete: `make up` → http://localhost:3000.
 
 - Compose sets `FORWARDED_ALLOW_IPS="*"` so the per-IP quota sees the browser's IP through the Next.js proxy. This is safe only because port 8000 binds to 127.0.0.1. Revisit before hosting.
 - Gitleaks' generic-api-key rule also fires on the synthetic AWS *secret* key (medium/low confidence). It is a different line from the access key, so the two are not merged.
-- The demo score shows 10/100 with band LOW while the verdict is BLOCK. This is by design: the gate decides, not the score. T9 should explain it visually.
+- The demo score shows 10/100 with band LOW while the verdict is BLOCK. This is by design: the gate decides, not the score. The verdict header explains which rule raised it.
 
 - `frontend/AGENTS.md` is generated by Next.js 16 and re-added by `next dev`. It says to read `node_modules/next/dist/docs/` before writing Next.js code (this version has breaking changes). Keep it.
 - `frontend/next.config.ts` has scaffold defaults `cacheComponents` and `partialPrefetching` enabled. Builds fine; revisit if they interfere with dynamic report pages.
@@ -160,7 +162,7 @@ The MVP is functionally complete: `make up` → http://localhost:3000.
 
 ## Pending (see TODO.md for the live list)
 
-User actions: rehearse the demo and share the repository with the reviewer. Agent work: keep CI green.
+Check the screenshots after the theme update, rehearse the demo, record the walkthrough and share the links.
 
 ## Current limitations (product, by design for MVP)
 
@@ -168,6 +170,6 @@ User actions: rehearse the demo and share the repository with the reviewer. Agen
 - Python/JS/TS graph analysis only.
 - npm + PyPI dependency intelligence only.
 - Import-level (not call-graph) reachability.
-- Tests are never executed.
+- The analysis never runs tests from the submitted PR.
 - No accounts.
 - Local deployment only.

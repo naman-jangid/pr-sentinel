@@ -1,11 +1,10 @@
 # Fixtures
 
-Synthetic PR scenarios used by the demo and the evaluation harness. Everything here is invented:
-package names do not exist on npm or PyPI, hosts are `*.example.invalid`, and secret-shaped values are
-generated at run time from `__PRS_SYNTHETIC_*__` placeholders (never stored literally). The one
-exception is `real-cve-dependency`: it pins the real npm package `lodash` at 4.17.20 so that
-OSV-Scanner reports its real, published advisories.
-Nothing in a scenario is ever executed, built or installed.
+Each folder describes a small example pull request. Compare `base/` with `head/` to see what changed, then open `expected.json` to see which verdict the example should receive and why.
+
+The demos use synthetic repositories and simulated registry details. The `real-cve-dependency` example references a real npm package, lodash 4.17.20, so OSV-Scanner can look up published advisories. PR Sentinel never builds, installs or runs the example code.
+
+The secret detection examples store `__PRS_SYNTHETIC_*__` placeholders. The fixture builder generates dummy values when it creates the temporary repository.
 
 ## Layout
 

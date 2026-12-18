@@ -9,7 +9,7 @@ export function PrHeader({ pr }: { pr: PRView }) {
 
   return (
     <header className="space-y-1">
-      <h1 className="text-2xl font-semibold tracking-tight">{pr.title ?? "Pull request"}</h1>
+      <h1 className="text-2xl font-[540] tracking-tight">{pr.title ?? "Pull request"}</h1>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
         {isFixture ? (
           <>

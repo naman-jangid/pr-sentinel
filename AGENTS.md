@@ -45,6 +45,7 @@ The LLM never decides the verdict. `LOW_RISK` never means "secure".
 - Name things for the domain: `Finding`, `EvidenceRef`, `DependencyChange`, `BlastRadius`, `RiskAssessment`.
 
 **Frontend: Next.js App Router, TypeScript strict, Tailwind, shadcn/ui, TanStack Query.**
+- Follow [`DESIGN.md`](DESIGN.md) for colours, type and shape; verdict and provenance colours are semantic.
 - Server state lives in TanStack Query, and API calls only go through `frontend/services/api.ts`.
 - Render untrusted text as text. Never use `dangerouslySetInnerHTML`.
 
