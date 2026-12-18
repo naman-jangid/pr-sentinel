@@ -55,10 +55,10 @@ eval: ## Evaluation harness: every labelled fixture, 3 modes, real pipeline -> e
 	python3 backend/evaluation/publish.py eval-results/latest.md docs/evaluation.md
 
 demo-secret: ## Run the leaked-secret demo through the running API (needs `make up`)
-	python3 scripts/demo.py leaked-secret
+	python3 scripts/demo.py $(if $(AI),--ai $(AI)) leaked-secret
 
-demo-all: ## Run every demo scenario through the running API (needs `make up`)
-	python3 scripts/demo.py
+demo-all: ## Run every demo scenario through the running API (needs `make up`; AI=never skips Gemini)
+	python3 scripts/demo.py $(if $(AI),--ai $(AI))
 
 lint: ## Ruff + mypy + eslint + tsc
 	$(BACKEND) uv run ruff check . && uv run ruff format --check . && uv run mypy app evaluation

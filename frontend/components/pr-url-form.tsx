@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { readAIMode } from "@/lib/ai-mode";
 import { errorMessage } from "@/lib/errors";
 import { prUrlSchema, type PrUrlValues } from "@/lib/pr-url";
 import { storeReviewToken } from "@/lib/review-token";
@@ -23,7 +24,7 @@ export function PrUrlForm() {
   const onSubmit = handleSubmit(async ({ prUrl }) => {
     setSubmitError(null);
     try {
-      const res = await createAnalysis(prUrl);
+      const res = await createAnalysis(prUrl, readAIMode());
       storeReviewToken(res.analysis_id, res.review_token);
       router.push(`/analyses/${res.analysis_id}`);
     } catch (err) {

@@ -6,6 +6,52 @@ PR Sentinel is a pre-merge risk intelligence platform for pull requests. It runs
 
 It complements existing security tools; it does not replace them. **`LOW_RISK` never means "secure"**: it means nothing significant was detected within the analysis performed.
 
+## How it works
+
+```mermaid
+flowchart LR
+    UI["Next.js UI"] -->|"PR URL or demo scenario"| API["FastAPI"]
+    API --> DB[("PostgreSQL")]
+    API --> WF
+
+    subgraph WF["LangGraph workflow (in-process)"]
+        direction LR
+        ING["Ingest PR<br/>REST metadata + hardened git"] --> DIFF["Diff"]
+        DIFF --> SG["Semgrep"]
+        DIFF --> GL["Gitleaks"]
+        DIFF --> DEP["Dependency diff"]
+        DEP --> OSV["OSV-Scanner"]
+        DEP --> GD["GuardDog"]
+        DEP --> REG["Registry metadata"]
+        DIFF --> GR["Import graph<br/>blast radius"]
+        SG & GL & OSV & GD & REG & GR --> COR["Correlate"]
+        COR --> SC["Deterministic score<br/>gates + floors"]
+        SC -.->|"optional"| AI["Gemini"]
+        AI -.-> VAL["Evidence validator<br/>escalate only, max REVIEW_REQUIRED"]
+        SC --> REP["Report"]
+        VAL -.-> REP
+    end
+
+    REP --> HUM["Human review<br/>re-scores stored findings"]
+```
+
+Scanners run as subprocesses with a scrubbed environment, and code from the analysed PR is never executed or installed. The deterministic engine decides the verdict; the AI can only add evidence-checked reasoning on top. Design details: [docs/architecture.md](docs/architecture.md).
+
+## Screenshots
+
+All screenshots show synthetic demo scenarios.
+
+| | |
+|---|---|
+| ![Landing page with PR URL form, AI reasoning switch and demo scenarios](docs/images/landing.png) | ![Trojan-horse report: High risk verdict raised by the supply_chain.corroborated floor](docs/images/report-verdict.jpg) |
+| **Start:** paste a public PR URL or run a demo; choose whether Gemini may run | **Verdict:** decided by the deterministic engine, with the rule that set it |
+| ![Why this verdict: triggered floors and weighted risk dimensions](docs/images/report-why.jpg) | ![Blast radius of the silent-breaker scenario: three stale dependents still read Order.total](docs/images/blast-radius.jpg) |
+| **Why:** triggered gates and floors, correlated risks, dimension scores | **Blast radius:** modules that still use a renamed field, found through the import graph |
+
+![Finding detail sheet: heuristic signal with evidence, provenance and review status](docs/images/finding-detail.png)
+
+**Finding detail:** every finding shows its provenance (scanner, heuristic, AI hypothesis or human-confirmed), evidence and review state.
+
 ## What it does
 
 | Step | Implementation |
@@ -27,10 +73,11 @@ Prerequisites: Docker Desktop (Compose v2) and `make`. Host-side development add
 ```bash
 make up                   # creates .env if missing, builds and starts db, backend, frontend
 open http://localhost:3000
-make demo-all             # runs the demo scenarios through the API and prints verdicts
+make demo-all             # waits for the backend, runs the demo scenarios, prints verdicts
+make demo-all AI=never    # same, but never calls Gemini (saves the free-tier quota)
 ```
 
-Then either paste a public GitHub PR URL (for example `https://github.com/pallets/markupsafe/pull/538`) or start a demo scenario from the landing page.
+Then either paste a public GitHub PR URL (for example `https://github.com/pallets/markupsafe/pull/538`) or start a demo scenario from the landing page. The **AI reasoning** switch under the URL field sets the mode for new analyses: *Auto* (Gemini runs only when the PR has signals), *Always*, or *Off* (deterministic only). The verdict is deterministic in every mode.
 
 Optional configuration in `.env`:
 

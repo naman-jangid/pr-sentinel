@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { readAIMode } from "@/lib/ai-mode";
 import { errorMessage } from "@/lib/errors";
 import { storeReviewToken } from "@/lib/review-token";
 import { createDemoAnalysis, listDemoScenarios } from "@/services/api";
@@ -24,7 +25,7 @@ export function DemoScenarios() {
     setError(null);
     setRunningKey(key);
     try {
-      const res = await createDemoAnalysis(key);
+      const res = await createDemoAnalysis(key, readAIMode());
       storeReviewToken(res.analysis_id, res.review_token);
       router.push(`/analyses/${res.analysis_id}`);
     } catch (err) {

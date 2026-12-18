@@ -1,7 +1,7 @@
 import type {
   ActivePolicyResponse,
   AnalysisListItem,
-  AnalysisOptions,
+  AIMode,
   AnalysisView,
   CreateAnalysisRequest,
   CreateAnalysisResponse,
@@ -97,10 +97,11 @@ async function request<T>(
   }
 }
 
-const DEFAULT_OPTIONS: AnalysisOptions = { ai_mode: "auto" };
-
-export function createAnalysis(prUrl: string): Promise<CreateAnalysisResponse> {
-  const body: CreateAnalysisRequest = { pr_url: prUrl, options: DEFAULT_OPTIONS };
+export function createAnalysis(
+  prUrl: string,
+  aiMode: AIMode = "auto",
+): Promise<CreateAnalysisResponse> {
+  const body: CreateAnalysisRequest = { pr_url: prUrl, options: { ai_mode: aiMode } };
   return request("/analyses", { method: "POST", body });
 }
 
@@ -108,8 +109,11 @@ export function listDemoScenarios(): Promise<DemoScenarioView[]> {
   return request("/demo/scenarios");
 }
 
-export function createDemoAnalysis(key: string): Promise<CreateAnalysisResponse> {
-  const body: CreateDemoAnalysisRequest = { options: DEFAULT_OPTIONS };
+export function createDemoAnalysis(
+  key: string,
+  aiMode: AIMode = "auto",
+): Promise<CreateAnalysisResponse> {
+  const body: CreateDemoAnalysisRequest = { options: { ai_mode: aiMode } };
   return request(`/demo/scenarios/${encodeURIComponent(key)}/analyses`, {
     method: "POST",
     body,

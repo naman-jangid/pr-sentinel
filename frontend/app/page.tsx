@@ -1,3 +1,4 @@
+import { AIModeSelect } from "@/components/ai-mode-select";
 import { DemoScenarios } from "@/components/demo-scenarios";
 import { FeatureCard } from "@/components/feature-card";
 import { PrUrlForm } from "@/components/pr-url-form";
@@ -16,6 +17,7 @@ export default function Home() {
             understand what changed, why it matters and what to investigate before merging.
           </p>
           <PrUrlForm />
+          <AIModeSelect />
           <p className="text-sm text-muted-foreground">
             No signup required for public repositories.
           </p>

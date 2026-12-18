@@ -2,10 +2,13 @@
 
 ## ▶ NEXT
 
-**Rehearse and share.** All planned MVP work is done, Gemini is verified live, and the code is on GitHub.
+**Re-theme, then record and submit.** All planned MVP work is done, Gemini is verified live, and the code is on GitHub.
 
+0. *(You + agent)* Re-theme the UI away from the orange/amber look: start a new Claude Code session,
+   run `/mcp`, pick `getdesign`, sign in, then ask for a design from getdesign.md applied as the
+   Tailwind theme. Keep verdict colours distinguishable; retake the README screenshots in `docs/images/`.
 1. *(You, 15 min)* Rehearse with Docker Desktop running:
-   `make up && make demo-all`, then open http://localhost:3000. Walk through trojan-horse →
+   `make up && make demo-all AI=never` (no Gemini calls), then open http://localhost:3000. Walk through trojan-horse →
    silent-breaker → clean-refactor → leaked-secret, and accept one risk to show re-scoring.
 2. *(You)* Read [AI_USAGE.md](AI_USAGE.md) and fix anything you remember differently (your hand edits especially).
 3. *(You)* Share https://github.com/naman-jangid/pr-sentinel with the reviewer once CI is green.
@@ -48,6 +51,7 @@ Finish with PROJECT_CONTEXT.md and TODO.md updated and a short status summary.
 - [x] Dark-mode / laptop-width UI check (dark mode now follows the OS setting; no overflow at 1024 px)
 - [x] Push + CI verification (github.com/naman-jangid/pr-sentinel, 2026-12-14)
 - [x] AI-usage record: AI_USAGE.md, `.claude/` snapshot, session export in `docs/ai/sessions/` (2026-12-15)
+- [x] README polish (2026-12-18): architecture diagram, screenshots, AI reasoning switch (Auto/Always/Off) in the UI, `make demo-all AI=never`, demo script waits for readiness
 - [ ] Buffer: fixes, rehearse demo, freeze
 
 ## Cut line (drop in this order if behind)
