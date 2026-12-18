@@ -21,32 +21,21 @@ The session counts below describe the original build from 12 to 15 December 2026
 - Assistant configuration, memory and MCP: [`.claude/`](.claude/README.md).
 - Session history for the key parts: [`docs/ai/sessions/`](docs/ai/sessions/README.md).
 
-## How I ran the work
+## Decisions I made
 
-1. **Spec first, no code.** I wrote a master build prompt covering product scope, architecture constraints, security rules and honesty rules (no fabricated findings or metrics, `LOW_RISK` never means "secure"). I asked for design documents and an explanation before any code. Claude produced `SPEC.md`, `AGENTS.md`, `CLAUDE.md`, the architecture, risk-model, security-model and implementation-plan docs, and a decision log. I approved them before the first line of code.
-2. **Context files as the team's memory.** `AGENTS.md` holds the tool-neutral rules, so any assistant works to the same standard. `PROJECT_CONTEXT.md` and `TODO.md` were updated at the end of every task, and the NEXT block was a ready-to-paste prompt. Work therefore carried over across context compactions and between tools.
-3. **Small, green tasks (T1–T11).** Every task ended with lint, tests and, where relevant, real-scanner tests, demos and a browser check. Then came a commit and a short status with the exact next command. I work part-time, so the agent worked on its own inside an approved task. It had to come back to me for architecture changes, new dependencies, destructive operations and anything outward-facing (pushing, publishing).
-4. **Parallel agents where they saved time.** I asked to "use multi agent when we can save time". The main session split out self-contained packages: T4 alongside T3, T6 alongside T5/T7, and T9 and T10a alongside T8. It wrote each brief, then reviewed and integrated the results.
-5. **Independent review.** A second tool (Cursor) reviewed the architecture against the spec without changing code. Its later code edits went back through Claude for review before they were committed (see below).
-6. **Live verification before release.** Real scanners ran on a real public PR. Gemini ran live on the adversarial fixtures. The full evaluation ran against a scanner-only baseline, and CI ran on GitHub.
+I set the scope, architecture constraints and review policy before implementation. I wanted a reviewer to be able to trace a verdict back to its evidence even when Gemini was unavailable.
 
-## AI-generated vs written by me
+- **Scoring.** I kept the minimum verdict for a new high-severity scanner finding at `REVIEW_REQUIRED` under rule F3. I expanded F4 to cover migrations after the evaluation exposed a missed case.
+- **Runtime.** I started the Python 3.15 upgrade in `.python-version`, `Dockerfile` and `pyproject.toml`. Claude completed the upgrade. I chose a small Flash-tier Gemini model to save tokens; Claude compared candidates in live checks and pinned `gemini-3.8-flash`.
+- **Review and release.** I reviewed the design, approved dependencies, configured the environment and GitHub repository, and decided which changes to publish. When Cursor made edits during a review, I stopped the edits and had Claude review them before they were committed.
 
-**AI-generated**, reviewed in-session with tests run:
-- All application code: FastAPI backend, LangGraph workflow, scanner adapters, risk engine, Next.js UI.
-- All tests, the 17 labelled fixtures, the evaluation harness, the Dockerfiles and Compose file, the Makefile and CI.
-- All documentation. This file was drafted by Claude from the session logs and edited by me.
+## Work generated with AI
 
-**Mine:**
-- **The brief.** I wrote the master build prompt and the delivery constraints: 4 part-time days, impact first, never leave the build broken.
-- **Every product and policy call.** For example:
-  - Floor F3 stays at REVIEW_REQUIRED.
-  - Untested migrations count as sensitive under F4.
-  - The runtime model.
-  - When to push and where.
-- **Runtime versions.** I pushed for current versions and started the Python 3.15 bump myself (`.python-version`, `Dockerfile`, `pyproject.toml`); Claude completed it.
-- **Environment and secrets.** The `.env` secrets and the GitHub repository setup.
-- **Steering the tools.** I stopped Cursor when it began editing during what was meant to be a review, and had its edits reviewed before they were committed.
+Claude Code generated the application code, tests, 17 fixtures, evaluation tools, Docker configuration, Makefile, CI workflow and documentation for the original build. Claude drafted this account from session logs, and I edited it.
+
+I split the work into separately testable tasks. Claude used parallel agents for the frontend, import analysis and evaluation examples. Cursor checked the design against the requirements and contributed changes to the Gemini client.
+
+Verification included automated tests, checks with real scanners, a public GitHub PR, live Gemini requests and a comparison against the scanner-only baseline. The examples below show where those checks changed the implementation.
 
 ## Where AI helped most
 

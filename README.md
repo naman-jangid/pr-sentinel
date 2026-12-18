@@ -23,7 +23,7 @@ make up
 3. Open **Why** to see which rule set the verdict. In **Blast radius**, look for other files that still use the old field. Check **Coverage** to see which checks ran.
 4. Open a finding to review the evidence. The browser that started the analysis holds the token needed to record a decision.
 
-To run all four demos from a terminal, use the command below. It needs **Python 3.14 or later** on your host. It waits for the backend to start and prints a link to each report. Start a fresh demo in the browser if you want to try the review controls.
+The command below runs all four demos without Gemini. It uses Python 3 on the host, waits for the backend to start and prints a link to each report. To record a review, start the analysis in the browser.
 
 ```bash
 make demo-all AI=never
@@ -104,9 +104,7 @@ Open a finding to see its source, evidence and review status. The report disting
 
 ## AI and local settings
 
-The **AI reasoning** switch applies to new PRs and demos. **Auto** asks Gemini when the analysis finds something to investigate. **Always** requests Gemini for every analysis if the server allows it. **Off** requests a run without Gemini. The browser remembers the choice in local storage.
-
-If the browser blocks storage, the switch can show **Off** while the request uses **Auto**. Use `make demo-all AI=never` or leave Gemini unconfigured when you need to guarantee that no request goes to Gemini.
+The **AI reasoning** switch applies to new PRs and demos. **Auto** asks Gemini when the analysis finds something to investigate. **Always** requests Gemini for every analysis if the server allows it. **Off** requests a run without Gemini. The browser saves the choice locally. If storage is blocked, the selection lasts until the page reloads.
 
 `make up` creates `.env` if it is missing. These settings are optional.
 

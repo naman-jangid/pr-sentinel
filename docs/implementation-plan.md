@@ -1,18 +1,16 @@
 # PR Sentinel — Implementation Plan
 
-This is the original plan for the local MVP, with a target date of 16 December 2026. Each task was small enough to test separately and left a working demo. The scope and estimates below reflect the original plan.
+The original implementation plan covered the local application, scanner integrations and evaluation. The first milestone connected one scanner to the report so the entire workflow could be tested before adding more checks.
 
-See [TODO.md](../TODO.md) for current work and the [README](../README.md) for the four available demos.
-
-## 1. Priorities (by demo impact)
+## 1. Priorities
 
 | Priority | Outcome | Why |
 |---|---|---|
 | **P0** | The three demo scenarios run end-to-end through the real pipeline and render in the UI with the deterministic engine | Demo PRs need no GitHub access. Some scanner checks still need a network connection. |
 | **P1** | Real public GitHub PR analysis | The primary product workflow |
-| **P1** | Gemini contextual reasoning with evidence validation | The differentiator on top of correlation |
-| **P2** | Evaluation harness (≥ 10 cases, 3 modes) + `docs/evaluation.md` | Measured value, not claims |
-| **P3** | Human review UI, CI workflow, README polish | Completeness |
+| **P1** | Gemini contextual reasoning with evidence validation | Check whether the PR description matches the code changes |
+| **P2** | Evaluation harness (≥ 10 cases, 3 modes) + `docs/evaluation.md` | Compare verdicts with a scanner-only baseline |
+| **P3** | Human review UI, CI workflow, setup documentation | Completeness |
 
 **Cut line** if behind schedule, dropped in this order:
 1. Settings page (link to `policy.yaml` instead)
@@ -25,19 +23,17 @@ Never cut: honest limitations, evidence validation, scanner status reporting.
 
 ## 2. Schedule
 
-| Day | Tasks | End-of-day demo |
+| Day | Tasks | Acceptance check |
 |---|---|---|
 | **Sat 12** | Phase 0 docs ✅ → **T1 Foundation** ✅ | `docker compose up` → health endpoint shows DB OK + all scanner versions; frontend landing renders |
 | **Sun 13** | **T2** Ingestion + workspace + diff → **T3** Workflow skeleton + Gitleaks + minimal scoring (**Slice 1**) → **T4** Thin UI | Paste a PR URL / pick the leaked-secret fixture → progress → verdict with a real Gitleaks finding |
 | **Mon 14** | **T5** Remaining scanners + dependency diff → **T6** Repository intelligence → **T7** Full risk engine → fixtures A/B/C | All three scenarios produce the expected verdicts via API and UI |
 | **Tue 15** | **T8** Gemini + validation → **T9** Report UI + review → **T10** Evaluation → **T11** README + CI | Full demo, evaluation numbers measured |
-| **Wed 16** | Buffer: bug fixes, demo script, freeze | MVP |
+| **Wed 16** | Fixes and command-line examples | Local release |
 
-The parallel agents are used in only two places, where they save real time: T4 runs alongside T3 (the API contract is fixed in SPEC §8), and authoring the evaluation fixtures (T10a) runs alongside T7/T8.
+The API contract allowed the frontend and backend to progress independently. The evaluation scenarios could also be written while the scoring rules were being implemented. [AI usage](../AI_USAGE.md) describes how the work was divided.
 
 ## 3. Tasks
-
-Each task ends with a **Done when** check that can be run with one command, plus updates to `PROJECT_CONTEXT.md` and `TODO.md`.
 
 ### T1 — Foundation (Phase 1)
 - Root: `.gitignore`, `.env.example`, `docker-compose.yml` (db, backend, frontend), `Makefile` (`dev`, `up`, `down`, `test`, `lint`, `migrate`, `fmt`), `git init`.
@@ -69,7 +65,7 @@ Each task ends with a **Done when** check that can be run with one command, plus
 - API: `POST /analyses`, `GET /analyses/{id}`, `GET /analyses/{id}/report`, `GET /demo/scenarios`, `POST /demo/scenarios/{key}/analyses`; review token issuance; per-IP quota.
 - **Done when:** `make test` passes, and `make demo-secret` (curl script) yields `final_verdict = BLOCK` with one Gitleaks finding, redacted.
 
-### T4 — Thin UI (Phase 7, part 1) — *parallel agent with T3*
+### T4 — Thin UI (Phase 7, part 1)
 - Landing form (RHF + Zod), demo cards, `/analyses/[id]` with step progress (polling) and a minimal report (verdict, score, findings list with provenance badges, coverage, limitations).
 - **Done when:** the leaked-secret scenario is clickable end-to-end in the browser; `pnpm test` and `pnpm build` pass.
 
@@ -101,7 +97,7 @@ Each task ends with a **Done when** check that can be run with one command, plus
 - **Done when:** a reviewer can mark a finding false positive and watch the score and verdict update; `pnpm build` passes.
 
 ### T10 — Evaluation (Phase 8)
-- **T10a** (*parallel agent*): author ≥ 7 additional labelled fixtures, for ≥ 10 total:
+- **T10a** adds at least seven labelled examples for a total of ten or more.
   1. vulnerable dependency bump (real public CVE in an old version)
   2. SQL injection in a route
   3. `pull_request_target` workflow
