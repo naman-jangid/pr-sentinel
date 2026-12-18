@@ -9,13 +9,13 @@ It complements existing security tools; it does not replace them. **`LOW_RISK` n
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     UI["Next.js UI"] -->|"PR URL or demo scenario"| API["FastAPI"]
     API --> DB[("PostgreSQL")]
     API --> WF
 
     subgraph WF["LangGraph workflow (in-process)"]
-        direction LR
+        direction TB
         ING["Ingest PR<br/>REST metadata + hardened git"] --> DIFF["Diff"]
         DIFF --> SG["Semgrep"]
         DIFF --> GL["Gitleaks"]
